@@ -1,716 +1,991 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<title>VIDipulate</title>
-<style>
-  :root{
-    --bg:#030306;
-    --panel:rgba(8,7,18,.82);
-    --purple:#b84dff;
-    --purple2:#6121ff;
-    --teal:#10ffe8;
-    --teal2:#00a8c8;
-    --orange:#ff8a24;
-    --orange2:#ff4f1a;
-    --white:#f8f4ff;
-    --dim:#a9a5bc;
-    --danger:#ff5377;
-    --ok:#60ffae;
-  }
-  *{box-sizing:border-box}
-  html,body{margin:0;min-height:100%;background:var(--bg);color:var(--white);font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow-x:hidden}
-  body:before{
-    content:"";position:fixed;inset:0;pointer-events:none;z-index:-2;
-    background:
-      radial-gradient(circle at 18% 15%, rgba(184,77,255,.18), transparent 28%),
-      radial-gradient(circle at 82% 22%, rgba(16,255,232,.14), transparent 30%),
-      radial-gradient(circle at 50% 95%, rgba(255,138,36,.12), transparent 34%),
-      linear-gradient(180deg,#020204,#06020b 60%,#020204);
-  }
-  body:after{
-    content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opacity:.25;
-    background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.03) 1px,transparent 1px);
-    background-size:32px 32px;
-    mask-image:radial-gradient(circle at 50% 50%,#000 30%,transparent 95%);
-  }
-  .screen{display:none;min-height:100svh;width:100%;padding:clamp(16px,4vw,34px)}
-  .screen.active{display:flex}
-  .home{align-items:center;justify-content:center;text-align:center;position:relative;overflow:hidden}
-  .home-card{width:min(900px,100%);padding:clamp(26px,6vw,64px);border:1px solid rgba(16,255,232,.45);border-radius:32px;background:linear-gradient(145deg,rgba(10,10,24,.88),rgba(4,2,9,.88));box-shadow:0 0 24px rgba(16,255,232,.16),inset 0 0 22px rgba(184,77,255,.12)}
-  .title-wrap{position:relative;margin:0 auto 18px;line-height:.9;filter:drop-shadow(0 0 18px rgba(16,255,232,.45))}
-  .app-title{position:relative;display:inline-block;margin:0;font-size:clamp(3rem,12vw,8.8rem);letter-spacing:.02em;text-transform:none;color:#fff;animation:titleMorph 7.2s steps(1,end) infinite,textPulse 2.4s ease-in-out infinite;text-shadow:0 0 5px #fff,0 0 14px var(--teal),0 0 30px var(--purple),0 0 54px rgba(255,138,36,.45)}
-  .app-title:before,.app-title:after{content:attr(data-text);position:absolute;inset:0;opacity:0;pointer-events:none}
-  .app-title:before{color:var(--teal);transform:translate(-2px,0);clip-path:polygon(0 8%,100% 8%,100% 35%,0 35%);animation:glitchA 7.2s infinite}
-  .app-title:after{color:var(--orange);transform:translate(2px,0);clip-path:polygon(0 62%,100% 62%,100% 90%,0 90%);animation:glitchB 7.2s infinite}
-  @keyframes titleMorph{
-    0%,32%{font-family:Inter,system-ui,sans-serif;font-weight:800;letter-spacing:.015em;filter:none;text-transform:none}
-    33%,65%{font-family:"Courier New",monospace;font-weight:900;letter-spacing:.08em;filter:contrast(1.2);text-transform:uppercase}
-    66%,100%{font-family:Georgia,"Times New Roman",serif;font-weight:900;letter-spacing:.025em;filter:contrast(1.45) saturate(1.3);text-transform:none}
-  }
-  @keyframes textPulse{50%{text-shadow:0 0 6px #fff,0 0 20px var(--teal),0 0 42px var(--purple),0 0 70px rgba(255,138,36,.6)}}
-  @keyframes glitchA{0%,64%{opacity:0}68%,73%{opacity:.85;transform:translate(-4px,-2px)}75%,78%{opacity:.45;transform:translate(3px,1px)}80%,100%{opacity:0}}
-  @keyframes glitchB{0%,66%{opacity:0}70%,76%{opacity:.8;transform:translate(3px,2px)}78%,82%{opacity:.48;transform:translate(-3px,-1px)}84%,100%{opacity:0}}
-  .tagline{max-width:730px;margin:0 auto 28px;color:var(--dim);font-size:clamp(.98rem,2.5vw,1.18rem);line-height:1.55}
-  .btn{appearance:none;border:1px solid rgba(16,255,232,.58);border-radius:18px;background:linear-gradient(145deg,rgba(184,77,255,.15),rgba(16,255,232,.08));color:#fff;padding:13px 18px;font-weight:850;letter-spacing:.05em;text-transform:none;cursor:pointer;box-shadow:0 0 16px rgba(16,255,232,.18),inset 0 0 18px rgba(184,77,255,.16);transition:.18s transform,.18s box-shadow,.18s border-color;min-height:48px}
-  .btn:hover{transform:translateY(-1px);box-shadow:0 0 26px rgba(184,77,255,.28),0 0 18px rgba(16,255,232,.22),inset 0 0 18px rgba(255,138,36,.12);border-color:rgba(255,138,36,.65)}
-  .btn:disabled{opacity:.42;cursor:not-allowed;transform:none}
-  .btn.big{font-size:1.14rem;padding:16px 30px;border-radius:22px;color:#fff;background:linear-gradient(135deg,rgba(16,255,232,.18),rgba(184,77,255,.22),rgba(255,138,36,.14))}
-  .loading{align-items:center;justify-content:center;background:#031716;padding:0;position:relative;overflow:hidden}
-  #loaderCanvas{width:100%;height:100svh;display:block;background:#06201f}
-  .boot-text{position:absolute;left:50%;top:10%;transform:translateX(-50%);font-family:"Courier New",monospace;font-size:clamp(1.3rem,5vw,3.8rem);font-weight:900;letter-spacing:.12em;text-transform:lowercase;color:#fff;text-shadow:0 0 6px #fff,0 0 18px var(--teal),0 0 34px rgba(16,255,232,.8);animation:bootBlink 1s steps(2,end) infinite;z-index:2;white-space:nowrap}
-  @keyframes bootBlink{50%{opacity:.54}}
-  .app{display:none;min-height:100svh;gap:18px;flex-direction:column}
-  .app.active{display:flex}
-  .topbar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:14px 16px;border:1px solid rgba(184,77,255,.46);border-radius:24px;background:rgba(5,5,12,.78);box-shadow:0 0 20px rgba(184,77,255,.11),inset 0 0 18px rgba(16,255,232,.06)}
-  .brand{font-family:"Courier New",monospace;font-size:clamp(1.3rem,5vw,2.2rem);font-weight:900;letter-spacing:.08em;text-shadow:0 0 9px var(--teal),0 0 20px var(--purple)}
-  .status{font-size:.84rem;color:var(--dim);max-width:680px;line-height:1.35}
-  .main-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(310px,.75fr);gap:18px;align-items:start}
-  @media(max-width:920px){.main-grid{grid-template-columns:1fr}.screen{padding:12px}.topbar{border-radius:18px}.home-card{border-radius:24px}.controls{order:2}.preview-card{order:1}}
-  .card{border:1px solid rgba(16,255,232,.36);border-radius:24px;background:linear-gradient(145deg,rgba(8,7,18,.88),rgba(3,3,8,.88));box-shadow:0 0 22px rgba(16,255,232,.08),inset 0 0 18px rgba(184,77,255,.06);overflow:hidden}
-  .preview-card{padding:14px}
-  .canvas-wrap{position:relative;border-radius:18px;overflow:hidden;border:1px solid rgba(255,138,36,.34);background:#000;min-height:260px;display:grid;place-items:center;box-shadow:inset 0 0 28px rgba(0,0,0,.8),0 0 18px rgba(255,138,36,.1)}
-  #previewCanvas{width:100%;height:auto;max-height:70svh;display:block;background:#000;image-rendering:auto}
-  .empty-state{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--dim);background:radial-gradient(circle at 50% 50%,rgba(16,255,232,.08),transparent 55%)}
-  .empty-state.hide{display:none}
-  .transport{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:center;justify-content:space-between}
-  .transport .group{display:flex;gap:10px;flex-wrap:wrap}
-  input[type="file"]{display:none}
-  .file-label{display:inline-flex;align-items:center;justify-content:center;gap:8px}
-  .controls{padding:14px;max-height:calc(100svh - 110px);overflow:auto}
-  .controls::-webkit-scrollbar{width:10px}.controls::-webkit-scrollbar-track{background:#05050a}.controls::-webkit-scrollbar-thumb{background:linear-gradient(var(--teal),var(--purple));border-radius:99px}
-  .section{padding:13px;border:1px solid rgba(184,77,255,.25);border-radius:18px;margin-bottom:12px;background:rgba(255,255,255,.025)}
-  .section h2{margin:0 0 10px;font-size:.9rem;letter-spacing:.12em;text-transform:uppercase;color:#fff;text-shadow:0 0 12px rgba(184,77,255,.65)}
-  label{display:block;margin:12px 0 7px;font-size:.9rem;color:#dfd7ff;font-weight:720}
-  .hint{font-size:.78rem;color:var(--dim);line-height:1.38;margin-top:6px}
-  select,input[type="number"],input[type="text"]{width:100%;border:1px solid rgba(16,255,232,.42);border-radius:14px;background:#05050d;color:#fff;padding:12px 11px;outline:none;box-shadow:inset 0 0 12px rgba(16,255,232,.06)}
-  select:focus,input:focus{border-color:rgba(255,138,36,.7);box-shadow:0 0 0 3px rgba(255,138,36,.13),inset 0 0 12px rgba(16,255,232,.08)}
-  .slider-row{display:grid;grid-template-columns:1fr 52px;gap:10px;align-items:center}
-  input[type="range"]{width:100%;accent-color:var(--teal);filter:drop-shadow(0 0 6px rgba(16,255,232,.2))}
-  .readout{font-family:"Courier New",monospace;color:var(--teal);text-align:right;font-size:.86rem;text-shadow:0 0 8px rgba(16,255,232,.5)}
-  .inline-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  @media(max-width:520px){.inline-grid{grid-template-columns:1fr}.transport{justify-content:stretch}.btn,.file-label{width:100%}.transport .group{width:100%}}
-  .progress-wrap{margin-top:10px;border:1px solid rgba(16,255,232,.27);border-radius:999px;height:12px;overflow:hidden;background:#060710;display:none}.progress-wrap.show{display:block}.progress-bar{height:100%;width:0%;background:linear-gradient(90deg,var(--teal),var(--purple),var(--orange));box-shadow:0 0 12px var(--teal)}
-  .pill{display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.16);border-radius:999px;padding:7px 10px;color:var(--dim);font-size:.78rem;background:rgba(0,0,0,.25)}
-  .switch{display:flex;align-items:center;gap:10px;margin-top:12px;color:#dfd7ff;font-size:.88rem}.switch input{width:18px;height:18px;accent-color:var(--teal)}
-  video{display:none}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Listen Up w/ Mario</title>
+  <style>
+    :root{
+      --bg:#777;
+      --panel:rgba(20,20,20,.62);
+      --panel2:rgba(255,255,255,.12);
+      --text:#f8f8f8;
+      --muted:#ddd;
+      --green:rgba(63, 235, 161, .78);
+      --blue:rgba(80, 176, 255, .78);
+      --pink:rgba(255, 99, 189, .78);
+      --orange:rgba(255, 179, 75, .78);
+      --purple:rgba(168, 112, 255, .78);
+      --red:rgba(255, 83, 83, .78);
+      --cyan:rgba(50, 245, 255, .70);
+      --yellow:rgba(255, 236, 96, .80);
+      --blackkey:#0c0c0d;
+      --whitekey:#fbfbf8;
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-top: env(safe-area-inset-top, 0px);
+    }
+    *{box-sizing:border-box; -webkit-tap-highlight-color: transparent; user-select:none;}
+    html,body{margin:0; height:100%; width:100%; overflow:hidden; background:var(--bg); color:var(--text); font-family:Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;}
+    body{position:fixed; inset:0; touch-action:manipulation;}
+    button, select{font:inherit;}
+    .screen{position:absolute; inset:0; display:none; background:#777; overflow:hidden;}
+    .screen.active{display:flex;}
+
+    /* HOME */
+    #homeScreen{align-items:center; justify-content:center; padding:calc(22px + var(--safe-top)) 18px calc(22px + var(--safe-bottom));}
+    .home-card{width:min(960px, 96vw); max-height:96vh; overflow:auto; padding:24px; border-radius:28px; background:rgba(25,25,25,.44); border:1px solid rgba(255,255,255,.22); box-shadow:0 24px 70px rgba(0,0,0,.25); backdrop-filter: blur(8px);}
+    .placeholder-banner{border-radius:22px; min-height:130px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; text-align:center; background:linear-gradient(135deg, rgba(60,220,255,.35), rgba(255,75,190,.25), rgba(255,210,70,.28)); border:2px dashed rgba(255,255,255,.38); margin-bottom:16px; padding:18px;}
+    .title{font-weight:1000; letter-spacing:-.05em; line-height:.9; font-size:clamp(2.6rem, 8vw, 6.8rem); text-transform:uppercase; text-shadow:0 5px 0 rgba(0,0,0,.25);}
+    .subtitle{font-weight:800; letter-spacing:.03em; color:#fff; opacity:.88;}
+    .grid{display:grid; gap:14px;}
+    .home-grid{grid-template-columns:1fr 1fr;}
+    .section-title{font-weight:900; font-size:.85rem; letter-spacing:.14em; text-transform:uppercase; color:rgba(255,255,255,.8); margin:18px 0 8px;}
+    .mode-card, .instrument-card{border:2px solid rgba(255,255,255,.24); border-radius:20px; padding:16px; cursor:pointer; min-height:120px; box-shadow:inset 0 1px 0 rgba(255,255,255,.26), 0 10px 26px rgba(0,0,0,.18); transition:.16s transform,.16s border-color,.16s filter;}
+    .mode-card:hover,.instrument-card:hover{transform:translateY(-2px); filter:brightness(1.08);}
+    .mode-card.selected,.instrument-card.selected{border-color:#fff; box-shadow:0 0 0 4px rgba(255,255,255,.14), 0 12px 30px rgba(0,0,0,.25);}
+    .mode-note{background:var(--blue);}
+    .mode-chord{background:var(--purple);}
+    .instrument-rhodes{background:var(--green); color:#07150f;}
+    .instrument-piano{background:var(--yellow); color:#181100;}
+    .instrument-guitar{background:var(--orange); color:#160c00;}
+    .mode-card h3,.instrument-card h3{margin:0 0 8px; font-size:1.15rem;}
+    .mode-card p,.instrument-card p{margin:0; opacity:.88; font-weight:650; font-size:.9rem; line-height:1.32;}
+    .instrument-grid{grid-template-columns:repeat(3,1fr);}
+    .start-row{display:flex; gap:12px; align-items:center; margin-top:18px; flex-wrap:wrap;}
+    .main-btn{border:0; border-radius:18px; padding:15px 22px; min-height:52px; font-weight:1000; text-transform:uppercase; letter-spacing:.05em; color:#051014; background:var(--cyan); box-shadow:0 10px 0 rgba(0,0,0,.2), 0 15px 35px rgba(0,0,0,.25); cursor:pointer;}
+    .main-btn:active{transform:translateY(4px); box-shadow:0 6px 0 rgba(0,0,0,.2), 0 10px 22px rgba(0,0,0,.25);}
+    .secondary-btn{border:1px solid rgba(255,255,255,.24); border-radius:16px; padding:12px 16px; min-height:48px; color:#fff; background:rgba(0,0,0,.28); cursor:pointer; font-weight:800;}
+    .small-copy{font-size:.86rem; line-height:1.38; color:rgba(255,255,255,.76); margin-top:10px;}
+
+    /* GAME */
+    #gameScreen{flex-direction:column; padding:calc(10px + var(--safe-top)) 10px calc(8px + var(--safe-bottom)); gap:8px;}
+    .topbar{display:grid; grid-template-columns:1.2fr .9fr .9fr .9fr .9fr; gap:8px; min-height:70px;}
+    .hud-box{border-radius:18px; padding:10px 12px; background:var(--panel); border:1px solid rgba(255,255,255,.16); display:flex; flex-direction:column; justify-content:center; min-width:0;}
+    .hud-label{font-size:.64rem; text-transform:uppercase; letter-spacing:.13em; opacity:.68; font-weight:900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+    .hud-value{font-size:clamp(1rem,2.4vw,1.6rem); line-height:1.05; font-weight:1000; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+    .timer-box{background:var(--pink); color:#190310;}
+    .score-box{background:var(--green); color:#06140f;}
+    .level-box{background:var(--blue); color:#03111c;}
+    .tries-box{background:var(--red); color:#1b0000;}
+    .mode-box{background:var(--purple); color:#0c031c;}
+    .meter-wrap{height:12px; border-radius:999px; overflow:hidden; background:rgba(0,0,0,.3); margin-top:6px;}
+    .meter{height:100%; width:100%; background:rgba(255,255,255,.75); border-radius:999px; transition:width .2s linear;}
+
+    .stage{flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,1fr) minmax(250px,340px); gap:8px;}
+    .play-area{position:relative; border-radius:24px; background:rgba(65,65,65,.88); border:1px solid rgba(255,255,255,.18); overflow:hidden; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:12px;}
+    .sound-pulse{width:min(220px,42vw); aspect-ratio:1; border-radius:999px; background:radial-gradient(circle, rgba(255,255,255,.9), rgba(80,176,255,.42) 35%, rgba(255,99,189,.18) 62%, rgba(0,0,0,.08)); border:3px solid rgba(255,255,255,.38); box-shadow:0 0 60px rgba(80,176,255,.22); display:flex; align-items:center; justify-content:center; text-align:center; padding:18px; font-weight:1000; letter-spacing:.04em; text-transform:uppercase; color:#111; transition:.22s transform,.22s filter,.22s box-shadow;}
+    .sound-pulse.playing{transform:scale(1.08); filter:brightness(1.12); box-shadow:0 0 90px rgba(255,255,255,.38),0 0 120px rgba(80,176,255,.28);}
+    .prompt-text{position:absolute; top:14px; left:14px; right:14px; text-align:center; padding:10px 12px; border-radius:16px; background:rgba(0,0,0,.36); font-weight:850; color:#fff;}
+    .feedback{position:absolute; bottom:12px; left:12px; right:12px; min-height:46px; display:flex; align-items:center; justify-content:center; padding:9px 12px; border-radius:16px; background:rgba(0,0,0,.42); font-weight:900; text-align:center;}
+    .feedback.good{background:rgba(63,235,161,.8); color:#03120c;}
+    .feedback.bad{background:rgba(255,83,83,.84); color:#1d0000;}
+    .feedback.info{background:rgba(80,176,255,.78); color:#03111c;}
+    .side-panel{border-radius:24px; background:var(--panel); border:1px solid rgba(255,255,255,.16); padding:12px; display:flex; flex-direction:column; gap:10px; overflow:auto;}
+    .challenge-card{background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.13); border-radius:18px; padding:12px;}
+    .challenge-title{font-weight:1000; font-size:1.05rem; margin-bottom:5px;}
+    .challenge-copy{font-size:.88rem; color:rgba(255,255,255,.78); line-height:1.36; margin:0;}
+    .answer-display{min-height:54px; border-radius:16px; background:rgba(0,0,0,.24); display:flex; align-items:center; flex-wrap:wrap; gap:6px; padding:8px;}
+    .chip{display:inline-flex; min-width:38px; height:32px; border-radius:11px; align-items:center; justify-content:center; padding:0 10px; font-weight:1000; background:rgba(255,255,255,.88); color:#111; box-shadow:inset 0 -2px 0 rgba(0,0,0,.12);}
+    .control-grid{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
+    .action-btn{border:0; border-radius:16px; padding:11px 10px; color:#071015; font-weight:1000; cursor:pointer; min-height:48px; box-shadow:inset 0 1px 0 rgba(255,255,255,.38), 0 7px 18px rgba(0,0,0,.2);}
+    .action-btn.replay{background:var(--cyan);}
+    .action-btn.submit{background:var(--green);}
+    .action-btn.clear{background:var(--orange);}
+    .action-btn.home{background:var(--purple); color:#fff;}
+    .action-btn.sound{background:var(--yellow);}
+    .action-btn:disabled{opacity:.45; filter:grayscale(.5);}
+    .mini-list{margin:0; padding-left:18px; color:rgba(255,255,255,.78); font-size:.82rem; line-height:1.38;}
+
+    /* Piano */
+    .keyboard-zone{height:clamp(190px, 28vh, 260px); min-height:170px; border-radius:22px 22px 12px 12px; background:rgba(0,0,0,.34); padding:12px 8px 8px; border:1px solid rgba(255,255,255,.18); position:relative; overflow:hidden;}
+    .keyboard-inner{position:relative; height:100%; width:100%; max-width:1280px; margin:0 auto;}
+    .white-row{position:absolute; inset:0; display:grid; grid-template-columns:repeat(14,1fr); gap:2px; z-index:1;}
+    .key.white{position:relative; background:linear-gradient(#fff,#e9e9df); border:1px solid #aaa; border-radius:0 0 10px 10px; box-shadow:inset 0 -7px 0 rgba(0,0,0,.08); cursor:pointer; color:#111;}
+    .white .key-label{position:absolute; left:50%; bottom:9px; transform:translateX(-50%); font-size:clamp(.68rem, 1.7vw, .95rem); font-weight:1000; letter-spacing:.01em; color:#111; text-shadow:0 1px 0 rgba(255,255,255,.8);}
+    .black-layer{position:absolute; inset:0; z-index:4; pointer-events:none;}
+    .key.black{position:absolute; top:0; width:5.1%; height:62%; background:linear-gradient(#222,#020202); border:1px solid #000; border-radius:0 0 8px 8px; box-shadow:inset 0 -9px 0 rgba(255,255,255,.05), 0 4px 10px rgba(0,0,0,.5); pointer-events:auto; cursor:pointer; color:#fff;}
+    .black .key-label{position:absolute; left:50%; top:53%; transform:translate(-50%,-50%); font-size:clamp(.56rem, 1.35vw, .78rem); font-weight:1000; text-align:center; line-height:1.05; color:#fff;}
+    .key.active{filter:brightness(1.25); box-shadow:0 0 0 3px rgba(80,176,255,.65), inset 0 -7px 0 rgba(0,0,0,.08), 0 0 24px rgba(80,176,255,.55)!important;}
+    .key.selected{outline:4px solid rgba(255,236,96,.95); outline-offset:-5px; filter:brightness(1.13);}
+    .key.correct-flash{animation:correct .45s ease;}
+    .key.wrong-flash{animation:wrong .45s ease;}
+    @keyframes correct{0%,100%{filter:brightness(1)}50%{filter:brightness(1.5) drop-shadow(0 0 15px rgba(63,235,161,.95));}}
+    @keyframes wrong{0%,100%{filter:brightness(1)}50%{filter:brightness(.78) drop-shadow(0 0 14px rgba(255,83,83,.95));}}
+
+    .modal{position:absolute; inset:0; display:none; align-items:center; justify-content:center; background:rgba(0,0,0,.42); z-index:50; padding:18px;}
+    .modal.show{display:flex;}
+    .modal-card{width:min(640px,95vw); max-height:88vh; overflow:auto; background:rgba(24,24,24,.94); border:1px solid rgba(255,255,255,.22); border-radius:26px; padding:20px; box-shadow:0 24px 70px rgba(0,0,0,.45);}
+    .modal-card h2{margin:0 0 10px; font-size:clamp(1.6rem,4vw,2.4rem); letter-spacing:-.04em;}
+    .modal-card p{color:rgba(255,255,255,.82); line-height:1.45;}
+    .modal-actions{display:flex; gap:10px; flex-wrap:wrap; margin-top:16px;}
+    .countdown{position:absolute; inset:0; display:none; align-items:center; justify-content:center; z-index:35; pointer-events:none; background:rgba(0,0,0,.18);}
+    .countdown.show{display:flex;}
+    .count-num{font-weight:1000; font-size:clamp(5rem, 22vw, 14rem); text-shadow:0 14px 0 rgba(0,0,0,.22); color:white; animation:pop .8s ease;}
+    @keyframes pop{0%{transform:scale(.3); opacity:0}40%{transform:scale(1.08);opacity:1}100%{transform:scale(1);opacity:1}}
+
+    @media (max-width: 860px){
+      .home-grid{grid-template-columns:1fr;}
+      .instrument-grid{grid-template-columns:1fr;}
+      .home-card{padding:16px; border-radius:22px;}
+      .mode-card,.instrument-card{min-height:auto; padding:13px;}
+      .topbar{grid-template-columns:repeat(5,1fr); gap:5px; min-height:58px;}
+      .hud-box{border-radius:13px; padding:7px 7px;}
+      .hud-label{font-size:.54rem; letter-spacing:.09em;}
+      .hud-value{font-size:.85rem;}
+      .stage{grid-template-columns:1fr; grid-template-rows:minmax(0,1fr) auto;}
+      .side-panel{order:2; max-height:125px; border-radius:18px; display:grid; grid-template-columns:1.2fr 1fr; gap:8px; padding:8px; overflow:hidden;}
+      .challenge-card{padding:8px; border-radius:14px; min-width:0;}
+      .challenge-copy,.mini-list{font-size:.72rem;}
+      .challenge-title{font-size:.86rem; margin-bottom:3px;}
+      .answer-display{min-height:40px; padding:5px;}
+      .chip{height:27px; min-width:31px; font-size:.78rem; border-radius:9px;}
+      .control-grid{grid-template-columns:repeat(4,1fr); align-content:center;}
+      .action-btn{min-height:38px; padding:8px 5px; font-size:.68rem; border-radius:11px;}
+      .play-area{border-radius:18px; padding:8px;}
+      .prompt-text{top:8px; left:8px; right:8px; font-size:.78rem; padding:7px; border-radius:12px;}
+      .feedback{bottom:8px; left:8px; right:8px; min-height:36px; padding:6px; font-size:.78rem; border-radius:12px;}
+      .keyboard-zone{height:clamp(165px, 31vh, 225px); min-height:145px; padding:8px 5px 5px; border-radius:18px 18px 8px 8px;}
+      .key.black{width:5.8%; height:58%;}
+      .white .key-label{bottom:7px; font-size:.62rem;}
+      .black .key-label{font-size:.5rem;}
+    }
+    @media (max-height: 560px) and (orientation: landscape){
+      #gameScreen{gap:5px; padding:calc(5px + var(--safe-top)) 6px calc(4px + var(--safe-bottom));}
+      .topbar{min-height:44px;}
+      .hud-label{display:none;}
+      .hud-value{font-size:.8rem;}
+      .stage{grid-template-columns:1fr 235px; grid-template-rows:1fr; min-height:0;}
+      .side-panel{order:initial; max-height:none; display:flex; overflow:auto; padding:7px;}
+      .keyboard-zone{height:132px; min-height:132px; padding:6px 4px 4px;}
+      .sound-pulse{width:120px; font-size:.75rem;}
+      .prompt-text,.feedback{font-size:.72rem;}
+      .control-grid{grid-template-columns:1fr 1fr;}
+      .action-btn{min-height:34px; font-size:.66rem; padding:7px 5px;}
+      .challenge-copy,.mini-list{font-size:.68rem;}
+    }
+  
+
+    /* GAMEPLAY VIDEO LAYOUT OVERRIDES */
+    #gameScreen{padding:0 !important; background:#000 !important; align-items:stretch; justify-content:stretch;}
+    #gameScreen.active{display:block;}
+    #gameScreen .game-viewport{position:absolute; inset:0; overflow:hidden; background:#000;}
+    #gameScreen .game-canvas{position:absolute; width:480px; height:852px; left:0; top:0; overflow:hidden; transform-origin:top left;}
+    #gameScreen .game-bg-video{position:absolute; inset:0; width:100%; height:100%; object-fit:fill; background:#000; filter:saturate(1.04) contrast(1.02);}
+    #gameScreen .hud-box,
+    #gameScreen .play-area,
+    #gameScreen .side-panel,
+    #gameScreen .keyboard-zone{position:absolute; z-index:2; background:rgba(6,8,30,.10); border:none; box-shadow:none; overflow:hidden;}
+
+    #gameScreen .hud-label,
+    #gameScreen .hud-value,
+    #gameScreen .panel-cap,
+    #gameScreen .prompt-text,
+    #gameScreen .feedback,
+    #gameScreen .challenge-title,
+    #gameScreen .challenge-copy,
+    #gameScreen .answer-title,
+    #gameScreen .chip,
+    #gameScreen .action-btn,
+    #gameScreen .meter{color:#ffd86b;}
+
+    #gameScreen .hud-label,
+    #gameScreen .panel-cap,
+    #gameScreen .answer-title,
+    #gameScreen .action-btn,
+    #gameScreen .challenge-title,
+    #gameScreen .challenge-copy,
+    #gameScreen .prompt-text,
+    #gameScreen .feedback,
+    #gameScreen .chip,
+    #gameScreen .hud-value{ text-shadow:0 0 4px rgba(255,216,107,.46), 0 0 10px rgba(255,201,72,.22); }
+
+    #gameScreen .hud-label,
+    #gameScreen .panel-cap,
+    #gameScreen .answer-title{font-weight:900; letter-spacing:.08em; text-transform:uppercase; font-size:10px; line-height:1.1; color:#ffe18a; opacity:.95;}
+    #gameScreen .hud-value{font-weight:900; color:#ffd257; line-height:1.1;}
+    #gameScreen .compact-box .hud-value{font-size:11px; line-height:1.05;}
+    #gameScreen .mode-box{left:8px; top:10px; width:112px; height:47px; padding:8px 8px 6px;}
+    #gameScreen .mode-box .hud-value{font-size:12px; margin-top:4px;}
+    #gameScreen .score-box{left:339px; top:11px; width:84px; height:51px; padding:8px 8px 6px; text-align:center;}
+    #gameScreen .score-box .hud-value{font-size:24px; margin-top:3px;}
+    #gameScreen .level-box{left:435px; top:13px; width:31px; height:41px; padding:5px 3px 4px; text-align:center;}
+    #gameScreen .level-box .hud-label{font-size:8px;}
+    #gameScreen .level-box .hud-value{font-size:10px; margin-top:2px;}
+    #gameScreen .timer-box{left:368px; top:86px; width:100px; height:87px; padding:8px 8px 6px;}
+    #gameScreen .timer-box .hud-value{font-size:28px; margin-top:4px;}
+    #gameScreen .meter-wrap{height:10px; margin-top:6px; border-radius:999px; background:rgba(255,216,107,.18); border:1px solid rgba(255,216,107,.32); overflow:hidden;}
+    #gameScreen .meter{height:100%; width:100%; background:linear-gradient(90deg, rgba(255,188,60,.86), rgba(255,235,134,.96)); box-shadow:0 0 8px rgba(255,214,92,.6);}
+    #gameScreen .tries-panel{margin-top:8px;}
+    #gameScreen .tries-value{font-size:12px; letter-spacing:.1em; margin-top:3px;}
+
+    #gameScreen .meter-panel{padding:10px 10px 38px; color:#ffd86b;}
+    #gameScreen .play-area{left:132px; top:189px; width:115px; height:147px;}
+    #gameScreen .side-panel{left:270px; top:190px; width:132px; height:146px; padding-bottom:39px;}
+    #gameScreen .panel-cap{margin-bottom:6px;}
+    #gameScreen .prompt-text{font-size:10.5px; line-height:1.22; min-height:34px; color:#ffe8a6;}
+    #gameScreen .sound-pulse{display:block; width:70px; height:42px; margin:8px auto 8px; border-radius:14px; border:1px solid rgba(255,219,108,.55); background:rgba(38,24,6,.26); color:#ffd96b; font-weight:900; font-size:12px; line-height:1.05; cursor:pointer; box-shadow:0 0 0 1px rgba(255,224,135,.10), inset 0 0 10px rgba(255,215,85,.08), 0 0 12px rgba(255,214,92,.12);}
+    #gameScreen .sound-pulse.playing{transform:scale(1.03); box-shadow:0 0 0 1px rgba(255,224,135,.18), inset 0 0 18px rgba(255,215,85,.20), 0 0 18px rgba(255,214,92,.42);}
+    #gameScreen .feedback{font-size:9.6px; line-height:1.22; color:#ffe7a0; min-height:32px;}
+    #gameScreen .feedback.good{color:#d8ff7f; text-shadow:0 0 8px rgba(170,255,90,.45);}
+    #gameScreen .feedback.bad{color:#ff8d7e; text-shadow:0 0 8px rgba(255,120,110,.35);}
+    #gameScreen .challenge-title{font-size:12px; line-height:1.15; font-weight:900; color:#ffe39a; margin-bottom:5px;}
+    #gameScreen .challenge-copy{font-size:10px; line-height:1.18; color:#ffe7aa; margin:0 0 8px;}
+    #gameScreen .answer-title{margin-top:2px; margin-bottom:4px;}
+    #gameScreen .answer-display{min-height:42px; display:flex; flex-wrap:wrap; gap:4px; align-items:flex-start;}
+    #gameScreen .chip{display:inline-flex; align-items:center; justify-content:center; min-width:22px; height:22px; padding:0 6px; border-radius:8px; background:rgba(34,22,8,.26); border:1px solid rgba(255,216,107,.35); font-size:11px; font-weight:900; color:#ffd96b;}
+    #gameScreen .mini-buttons{position:absolute; left:10px; right:10px; bottom:10px; display:grid; grid-template-columns:repeat(3, 1fr); gap:6px;}
+    #gameScreen .action-btn.mini{min-height:28px; padding:2px 4px; border-radius:8px; border:1px solid rgba(255,216,107,.34); background:rgba(24,14,6,.28); font-size:8.5px; font-weight:900; color:#ffd76a; box-shadow:none; white-space:normal;}
+    #gameScreen .action-btn.mini:disabled{opacity:.5;}
+    #gameScreen .action-btn.sound{font-size:7.9px;}
+
+    #gameScreen .keyboard-zone{left:6px; top:668px; width:469px; height:172px; padding:11px 10px 9px; background:transparent;}
+    #gameScreen .keyboard-inner{position:relative; width:100%; height:100%; margin:0;}
+    #gameScreen .white-row{position:absolute; inset:0; display:grid; grid-template-columns:repeat(14,1fr); gap:0; z-index:1;}
+    #gameScreen .key{touch-action:manipulation; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; outline:none;}
+    #gameScreen .key.white{background:rgba(255,255,255,.5); border:1px solid rgba(66,44,16,.55); border-radius:0 0 8px 8px; box-shadow:none; color:#5b4311;}
+    #gameScreen .key.black{position:absolute; top:0; width:5.15%; height:57%; background:rgba(6,10,20,.5); border:1px solid rgba(255,214,107,.22); border-radius:0 0 7px 7px; box-shadow:none; color:#ffd86b; pointer-events:auto;}
+    #gameScreen .black-layer{position:absolute; inset:0; z-index:4; pointer-events:none;}
+    #gameScreen .key .key-label{position:absolute; left:50%; transform:translateX(-50%); font-size:10px; font-weight:900; color:#ffd96b; text-shadow:0 0 5px rgba(255,216,107,.40);}
+    #gameScreen .key.white .key-label{bottom:8px;}
+    #gameScreen .key.black .key-label{top:48%; transform:translate(-50%,-50%); font-size:9px; color:#ffe8a9;}
+    #gameScreen .key.selected{background:rgba(255,218,102,.72)!important; color:#2d2108!important;}
+    #gameScreen .key.active{background:rgba(255,218,102,.72)!important;}
+    #gameScreen .key.correct-flash{background:rgba(82, 255, 138, .92)!important; color:#0a2a14!important; border-color:rgba(140,255,170,.9)!important;}
+    #gameScreen .key.wrong-flash{background:rgba(255, 88, 88, .92)!important; color:#2f0909!important; border-color:rgba(255,145,145,.92)!important;}
+
+    #gameScreen .sr-only{position:absolute!important; width:1px!important; height:1px!important; padding:0!important; margin:-1px!important; overflow:hidden!important; clip:rect(0,0,0,0)!important; white-space:nowrap!important; border:0!important;}
+
+    @media (orientation: landscape){
+      #gameScreen .game-viewport{background:#000;}
+      #gameScreen .game-bg-video{object-fit:fill;}
+    }
+
+  </style>
 </head>
 <body>
-  <section id="home" class="screen home active">
-    <div class="home-card">
-      <div class="title-wrap"><h1 class="app-title" data-text="VIDipulate">VIDipulate</h1></div>
-      <p class="tagline">Transform videos with real-time canvas effects, deep sliders, neon controls, and export presets built for GitHub Pages.</p>
-      <button id="enterBtn" class="btn big">enTer</button>
-      <p class="hint" style="margin-top:20px">Runs locally in your browser. Your video file stays on your device.</p>
-    </div>
-  </section>
+  <main id="homeScreen" class="screen active">
+    <section class="home-card">
+      <div class="placeholder-banner" aria-label="Temporary homepage graphic placeholder">
+        <div class="title">Listen Up</div>
+        <div class="subtitle">with Mario</div>
+        <div class="small-copy">Temporary gray/image-ready homepage. Swap this block with your uploaded cover art later.</div>
+      </div>
 
-  <section id="loading" class="screen loading">
-    <canvas id="loaderCanvas"></canvas>
-    <div class="boot-text">booting up</div>
-  </section>
-
-  <main id="app" class="app screen">
-    <header class="topbar">
-      <div class="brand">VIDipulate</div>
-      <div id="codecStatus" class="status">Checking browser encoder support...</div>
-    </header>
-
-    <div class="main-grid">
-      <section class="card preview-card">
-        <div class="canvas-wrap">
-          <canvas id="previewCanvas"></canvas>
-          <div id="emptyState" class="empty-state">
-            <div>
-              <div style="font-size:2.2rem;margin-bottom:8px;text-shadow:0 0 16px var(--teal)">▣</div>
-              <strong>Upload a video to start manipulating it.</strong>
-              <div class="hint">Preview is rendered through a canvas so the effects stay smooth and controllable.</div>
-            </div>
-          </div>
+      <div class="section-title">Choose Game Mode</div>
+      <div class="grid home-grid" id="modeCards">
+        <div class="mode-card mode-note selected" data-mode="note">
+          <h3>Single Notes</h3>
+          <p>Hear one note, then press its exact piano key. 30 seconds per level. 3 tries per level.</p>
         </div>
-        <div class="transport">
-          <div class="group">
-            <label class="btn file-label" for="videoInput">Upload Video</label>
-            <input id="videoInput" type="file" accept="video/*" />
-            <button id="playBtn" class="btn" disabled>Play</button>
-            <button id="restartBtn" class="btn" disabled>Restart</button>
-          </div>
-          <span id="videoInfo" class="pill">No video loaded</span>
+        <div class="mode-card mode-chord" data-mode="chord">
+          <h3>Chord Mode</h3>
+          <p>Hear the chord, select every note inside it, then lock your answer. 45 seconds per level.</p>
         </div>
-        <div id="progressWrap" class="progress-wrap"><div id="progressBar" class="progress-bar"></div></div>
-      </section>
+      </div>
 
-      <aside class="card controls">
-        <div class="section">
-          <h2>Effect</h2>
-          <label for="effectSelect">Theme</label>
-          <select id="effectSelect">
-            <option value="minecraft">Minecraft Cubes</option>
-            <option value="arcade8">8-Bit Arcade</option>
-            <option value="pixel">Clean Pixelated</option>
-            <option value="neonDesert">Neon Desert</option>
-            <option value="vhs">VHS Grid Glitch</option>
-            <option value="comic">Comic Ink Poster</option>
-            <option value="mosaic">Mosaic Glass</option>
-            <option value="blueprint">Blueprint Hologram</option>
-            <option value="oilpixel">Oil Pixel Paint</option>
-            <option value="dream">Dream Bloom</option>
-          </select>
-          <div id="effectHint" class="hint"></div>
+      <div class="section-title">Choose Instrument Sound</div>
+      <div class="grid instrument-grid" id="instrumentCards">
+        <div class="instrument-card instrument-rhodes selected" data-instrument="rhodes">
+          <h3>Fender Rhodes Style</h3>
+          <p>Warm tine attack, bell tone, soft tremolo, and electric-piano decay.</p>
         </div>
-
-        <div class="section">
-          <h2>Manipulation Sliders</h2>
-          <label>Effect Mix</label><div class="slider-row"><input class="slider" data-key="mix" type="range" min="0" max="100" value="82"><span class="readout" data-read="mix">82</span></div>
-          <label>Detail</label><div class="slider-row"><input class="slider" data-key="detail" type="range" min="0" max="100" value="72"><span class="readout" data-read="detail">72</span></div>
-          <label>Clarity</label><div class="slider-row"><input class="slider" data-key="clarity" type="range" min="0" max="100" value="58"><span class="readout" data-read="clarity">58</span></div>
-          <label>Pixel Depth</label><div class="slider-row"><input class="slider" data-key="pixelDepth" type="range" min="0" max="100" value="64"><span class="readout" data-read="pixelDepth">64</span></div>
-          <label>Color Strength</label><div class="slider-row"><input class="slider" data-key="saturation" type="range" min="0" max="140" value="88"><span class="readout" data-read="saturation">88</span></div>
-          <label>Edge Glow</label><div class="slider-row"><input class="slider" data-key="edge" type="range" min="0" max="100" value="38"><span class="readout" data-read="edge">38</span></div>
-          <label>Bloom / Light</label><div class="slider-row"><input class="slider" data-key="glow" type="range" min="0" max="100" value="24"><span class="readout" data-read="glow">24</span></div>
-          <label>Glitch Motion</label><div class="slider-row"><input class="slider" data-key="glitch" type="range" min="0" max="100" value="18"><span class="readout" data-read="glitch">18</span></div>
+        <div class="instrument-card instrument-piano" data-instrument="piano">
+          <h3>Grand Piano Style</h3>
+          <p>Clean piano-like harmonic body with a natural hammer-style attack.</p>
         </div>
-
-        <div class="section">
-          <h2>Export</h2>
-          <label for="qualitySelect">Quality Size</label>
-          <select id="qualitySelect">
-            <option value="tiny">Tiny Clear — max 540p, smaller file</option>
-            <option value="balanced" selected>Balanced — max 720p</option>
-            <option value="hd">HD — max 1080p</option>
-            <option value="ultra">Ultra HQ — max 1440p / source-safe</option>
-          </select>
-          <div class="inline-grid">
-            <div><label for="fpsInput">Frame Rate</label><input id="fpsInput" type="number" min="12" max="60" value="30"></div>
-            <div><label for="bitrateInput">Bitrate Mbps</label><input id="bitrateInput" type="number" min="0.4" max="40" step="0.1" value="5.0"></div>
-          </div>
-          <label class="switch"><input id="audioToggle" type="checkbox" checked>Try to include original audio when the browser allows it</label>
-          <button id="exportBtn" class="btn" style="width:100%;margin-top:14px" disabled>Export Render</button>
-          <div id="exportNote" class="hint">MP4 is selected automatically when your browser supports it. Otherwise the app safely exports the closest supported video format instead of failing.</div>
+        <div class="instrument-card instrument-guitar" data-instrument="guitar">
+          <h3>Realistic Guitar Style</h3>
+          <p>Plucked string-style synthesis with a light body resonance.</p>
         </div>
-      </aside>
-    </div>
+      </div>
 
-    <video id="sourceVideo" playsinline webkit-playsinline crossorigin="anonymous"></video>
-    <canvas id="workCanvas" style="display:none"></canvas>
-    <canvas id="exportCanvas" style="display:none"></canvas>
+      <div class="start-row">
+        <button class="main-btn" id="startBtn">Start Listening</button>
+        <button class="secondary-btn" id="howBtn">How to Play</button>
+        <span class="small-copy">Includes faint downtown traffic ambience. Audio starts after tapping Start.</span>
+      </div>
+    </section>
   </main>
 
-<script>
-(() => {
-  const $ = (id) => document.getElementById(id);
-  const home = $('home'), loading = $('loading'), app = $('app');
-  const enterBtn = $('enterBtn');
-  const loaderCanvas = $('loaderCanvas');
-  const previewCanvas = $('previewCanvas');
-  const workCanvas = $('workCanvas');
-  const exportCanvas = $('exportCanvas');
-  const video = $('sourceVideo');
-  const emptyState = $('emptyState');
-  const videoInput = $('videoInput');
-  const playBtn = $('playBtn');
-  const restartBtn = $('restartBtn');
-  const exportBtn = $('exportBtn');
-  const effectSelect = $('effectSelect');
-  const effectHint = $('effectHint');
-  const qualitySelect = $('qualitySelect');
-  const fpsInput = $('fpsInput');
-  const bitrateInput = $('bitrateInput');
-  const audioToggle = $('audioToggle');
-  const codecStatus = $('codecStatus');
-  const videoInfo = $('videoInfo');
-  const progressWrap = $('progressWrap');
-  const progressBar = $('progressBar');
+  <main id="gameScreen" class="screen">
+    <div class="game-viewport" id="gameViewport">
+      <div class="game-canvas" id="gameCanvas" aria-label="Gameplay layout aligned to uploaded background guide">
+        <video class="game-bg-video" id="gameBgVideo" muted playsinline autoplay loop preload="auto">
+          <source src="listenup_gameplay_bg.mp4" type="video/mp4">
+        </video>
 
-  const pctx = previewCanvas.getContext('2d', { willReadFrequently: true });
-  const wctx = workCanvas.getContext('2d', { willReadFrequently: true });
-  const ectx = exportCanvas.getContext('2d', { willReadFrequently: true });
+        <section class="hud-box mode-box">
+          <div class="hud-label">Mode / Sound</div>
+          <div class="hud-value" id="modeHud">Notes • Rhodes</div>
+        </section>
 
-  const settings = { mix:82, detail:72, clarity:58, pixelDepth:64, saturation:88, edge:38, glow:24, glitch:18 };
-  let renderId = null;
-  let currentUrl = null;
-  let isExporting = false;
-  let lastFrameTime = 0;
-  let previewW = 960, previewH = 540;
+        <section class="hud-box score-box">
+          <div class="hud-label">Score</div>
+          <div class="hud-value" id="scoreHud">0</div>
+        </section>
 
-  const effects = {
-    minecraft:'Chunky cubed blocks, palette depth, bevel shading, and subtle grid lines while keeping the original color family.',
-    arcade8:'Classic 8-bit pixel blocks with scanlines, limited colors, and bright arcade clarity.',
-    pixel:'A clean pixelated effect for crisp shape preservation without heavy styling.',
-    neonDesert:'Phoenix-night teal and orange edge glow over the original footage color structure.',
-    vhs:'Analog horizontal drift, chromatic channel split, scanlines, and controlled glitch movement.',
-    comic:'Posterized colors with ink-like edges and graphic print contrast.',
-    mosaic:'Glass-tile blocks with alternating light facets and preserved motion detail.',
-    blueprint:'Teal hologram/blueprint mapping with grid lines and bright edge traces.',
-    oilpixel:'Soft painterly color smears rebuilt into pixel-like patches.',
-    dream:'Smooth luminous bloom, color lift, and detail-friendly fantasy glow.'
-  };
+        <section class="hud-box level-box compact-box">
+          <div class="hud-label">Lvl</div>
+          <div class="hud-value" id="levelHud">1 / 3</div>
+        </section>
 
-  const qualityPresets = {
-    tiny:{max:540, bitrate:0.95, label:'Tiny Clear'},
-    balanced:{max:720, bitrate:3.2, label:'Balanced'},
-    hd:{max:1080, bitrate:7.0, label:'HD'},
-    ultra:{max:1440, bitrate:14.0, label:'Ultra HQ'}
-  };
+        <section class="hud-box timer-box">
+          <div class="hud-label">Timer</div>
+          <div class="hud-value" id="timerHud">30.0</div>
+          <div class="meter-wrap"><div class="meter" id="timeMeter"></div></div>
+          <div class="tries-panel">
+            <div class="hud-label mini-gold">Tries</div>
+            <div class="hud-value tries-value" id="triesHud">♥ ♥ ♥</div>
+          </div>
+        </section>
 
-  function clamp(v, min=0, max=255){ return v < min ? min : (v > max ? max : v); }
-  function lerp(a,b,t){ return a + (b-a)*t; }
-  function lum(r,g,b){ return 0.299*r + 0.587*g + 0.114*b; }
-  function quant(v, levels){ const step = 255 / Math.max(2, levels - 1); return Math.round(v / step) * step; }
-  function satColor(r,g,b,s){ const l = lum(r,g,b); return [l + (r-l)*s, l + (g-l)*s, l + (b-l)*s]; }
-  function contrast(v, c){ return (v - 128) * c + 128; }
-  function idx(x,y,w){ return (y*w+x)*4; }
-  function pseudo(x,y,t){ return (Math.sin(x*12.9898 + y*78.233 + t*37.719) * 43758.5453) % 1; }
-  function getLevels(){ return 4 + Math.round((settings.pixelDepth / 100) * 44); }
-  function blockFrom(base, min=2){ return Math.max(min, Math.round(base - (settings.detail/100)*(base-min))); }
-  function currentSaturation(){ return 0.55 + settings.saturation/100; }
-  function currentContrast(){ return 1 + settings.clarity/180; }
-  function applyFinish(r,g,b, edge=0){
-    let [sr,sg,sb] = satColor(r,g,b,currentSaturation());
-    sr = contrast(sr, currentContrast()); sg = contrast(sg, currentContrast()); sb = contrast(sb, currentContrast());
-    const glow = edge * (settings.edge/100) * 125;
-    return [clamp(sr+glow), clamp(sg+glow*.95), clamp(sb+glow*1.08)];
-  }
-  function edgeAmount(data, x, y, w, h){
-    if(x <= 0 || y <= 0 || x >= w-1 || y >= h-1) return 0;
-    const i = idx(x,y,w), ir = idx(x+1,y,w), id = idx(x,y+1,w);
-    const l = lum(data[i],data[i+1],data[i+2]);
-    const lr = lum(data[ir],data[ir+1],data[ir+2]);
-    const ld = lum(data[id],data[id+1],data[id+2]);
-    return Math.min(1, (Math.abs(l-lr)+Math.abs(l-ld))/115);
-  }
+        <section class="play-area meter-panel">
+          <div class="panel-cap">Listen</div>
+          <div class="prompt-text" id="promptText">Listen, then find the sound on the keys.</div>
+          <button class="sound-pulse" id="soundPulse" type="button">Replay<br>Sound</button>
+          <div class="feedback info" id="feedback">Press Replay Sound, then answer on the keyboard.</div>
+          <div class="mini-buttons left-minis">
+            <button class="action-btn mini replay" id="replayBtn" type="button">Replay</button>
+            <button class="action-btn mini submit" id="submitBtn" type="button">Lock</button>
+            <button class="action-btn mini clear" id="clearBtn" type="button">Clear</button>
+          </div>
+        </section>
 
-  function fillBlock(src, out, w, h, x, y, b, color, bevel=false, grid=false){
-    for(let yy=y; yy<Math.min(y+b,h); yy++){
-      for(let xx=x; xx<Math.min(x+b,w); xx++){
-        const oi = idx(xx,yy,w);
-        let shade = 1;
-        if(bevel){
-          const rx = (xx-x)/Math.max(1,b-1), ry = (yy-y)/Math.max(1,b-1);
-          shade += (1-rx)*0.045 + (1-ry)*0.045 - (rx+ry)*0.035;
-        }
-        if(grid && (xx===x || yy===y)){ shade *= .72; }
-        out[oi] = clamp(color[0]*shade);
-        out[oi+1] = clamp(color[1]*shade);
-        out[oi+2] = clamp(color[2]*shade);
-        out[oi+3] = 255;
-      }
+        <aside class="side-panel meter-panel">
+          <div class="panel-cap">Status</div>
+          <div class="challenge-title" id="challengeTitle">Level 1: Ear Warm-Up</div>
+          <p class="challenge-copy" id="challengeCopy">White-key notes only. Focus on matching the sound to its key position.</p>
+          <div class="answer-title">Your Answer</div>
+          <div class="answer-display" id="answerDisplay"><span class="chip">—</span></div>
+          <ul class="mini-list sr-only" id="tipList"><li>Sing the note back in your head before tapping.</li></ul>
+          <div class="mini-buttons right-minis">
+            <button class="action-btn mini sound" id="trafficBtn" type="button">Traffic On</button>
+            <button class="action-btn mini home" id="homeBtn" type="button">Home</button>
+            <button class="action-btn mini home" id="restartBtn" type="button">Restart</button>
+          </div>
+        </aside>
+
+        <section class="keyboard-zone" aria-label="Two-octave piano keyboard from C to B">
+          <div class="keyboard-inner" id="keyboard"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <div class="modal" id="helpModal">
+    <div class="modal-card">
+      <h2>How to Play</h2>
+      <p><strong>Single Notes:</strong> the game plays one note. Tap the matching piano key. You get three tries per level and each level lasts 30 seconds.</p>
+      <p><strong>Chord Mode:</strong> the game plays a chord. Tap every key that belongs in that chord, then press <strong>Lock Answer</strong>. You get three tries per level and each level lasts 45 seconds.</p>
+      <p><strong>Level 3:</strong> single-note mode jumps across the full C-to-B keybed. Chord mode introduces color chords like major 7, minor 9, and dominant 9 shapes for a more neo-soul style challenge.</p>
+      <p>This file uses a built-in Web Audio synth engine so it can run as one HTML file on GitHub Pages without extra sound files. Later, you can swap the gray placeholders with your own art.</p>
+      <div class="modal-actions">
+        <button class="main-btn" id="closeHelpBtn">Got It</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="resultModal">
+    <div class="modal-card">
+      <h2 id="resultTitle">Level Complete</h2>
+      <p id="resultBody">Great work.</p>
+      <div class="modal-actions">
+        <button class="main-btn" id="nextLevelBtn">Next Level</button>
+        <button class="secondary-btn" id="resultRestartBtn">Restart Level</button>
+        <button class="secondary-btn" id="resultHomeBtn">Home</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="countdown" id="countdown"><div class="count-num" id="countNum">3</div></div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    const NOTE_NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+    const WHITE_NAMES = ['C','D','E','F','G','A','B'];
+    const BLACK_AFTER_WHITE = {0:'C#', 1:'D#', 3:'F#', 4:'G#', 5:'A#'};
+    const ALL_NOTES = [];
+    for(let midi=48; midi<=71; midi++){
+      const name = NOTE_NAMES[midi % 12];
+      const octave = Math.floor(midi / 12) - 1;
+      ALL_NOTES.push({midi, name, octave, id:`${name}${octave}`.replace('#','s'), label:`${name}${octave}`, pc:name, freq:440 * Math.pow(2,(midi-69)/12), isBlack:name.includes('#')});
     }
-  }
+    const noteByLabel = Object.fromEntries(ALL_NOTES.map(n=>[n.label,n]));
+    const noteByMidi = Object.fromEntries(ALL_NOTES.map(n=>[n.midi,n]));
+    const whiteNotes = ALL_NOTES.filter(n=>!n.isBlack);
+    const blackNotes = ALL_NOTES.filter(n=>n.isBlack);
 
-  function pixelBlockEffect(src, w, h, mode, time){
-    const out = new Uint8ClampedArray(src.data.length);
-    let b = 8, levels = getLevels(), bevel = false, grid = false;
-    if(mode==='minecraft'){ b=blockFrom(26,4); levels=Math.max(6, Math.round(getLevels()*.58)); bevel=true; grid=true; }
-    if(mode==='arcade8'){ b=blockFrom(18,3); levels=Math.max(5, Math.round(getLevels()*.42)); grid=true; }
-    if(mode==='pixel'){ b=blockFrom(16,2); levels=Math.max(10, Math.round(getLevels()*.9)); }
-    if(mode==='mosaic'){ b=blockFrom(24,5); levels=Math.max(8, Math.round(getLevels()*.65)); bevel=true; }
-    for(let y=0; y<h; y+=b){
-      for(let x=0; x<w; x+=b){
-        let sx = Math.min(w-1, x + Math.floor(b*.5));
-        let sy = Math.min(h-1, y + Math.floor(b*.5));
-        if(mode==='mosaic'){
-          sx = clamp(Math.round(sx + Math.sin((x+y)*.037 + time*2.2)*b*.22),0,w-1);
-          sy = clamp(Math.round(sy + Math.cos((x-y)*.041 + time*1.5)*b*.16),0,h-1);
-        }
-        const si = idx(sx,sy,w);
-        let r = quant(src.data[si], levels), g = quant(src.data[si+1], levels), bl = quant(src.data[si+2], levels);
-        if(mode==='minecraft'){
-          const l = lum(r,g,bl);
-          if(g > r && g > bl) g = clamp(g*1.06);
-          if(l < 80){ r*=.82; g*=.9; bl*=.84; }
-        }
-        if(mode==='arcade8'){
-          const l = lum(r,g,bl); if(l > 210){ r=clamp(r+24); g=clamp(g+24); bl=clamp(bl+24); }
-        }
-        if(mode==='mosaic'){
-          const shift = ((Math.floor(x/b)+Math.floor(y/b))%2) ? 1.1 : .88;
-          r=clamp(r*shift); g=clamp(g*shift); bl=clamp(bl*shift);
-        }
-        const finished = applyFinish(r,g,bl,0);
-        fillBlock(src.data,out,w,h,x,y,b,finished,bevel,grid);
-      }
-    }
-    if(mode==='arcade8'){
-      for(let y=0; y<h; y+=4){
-        for(let x=0; x<w; x++){ const i=idx(x,y,w); out[i]*=.78; out[i+1]*=.78; out[i+2]*=.78; }
-      }
-    }
-    return out;
-  }
-
-  function neonDesertEffect(src,w,h,time){
-    const out = new Uint8ClampedArray(src.data.length), levels = Math.max(8, Math.round(getLevels()*.72));
-    for(let y=0;y<h;y++) for(let x=0;x<w;x++){
-      const i=idx(x,y,w), r=src.data[i], g=src.data[i+1], b=src.data[i+2];
-      const l=lum(r,g,b)/255, e=edgeAmount(src.data,x,y,w,h);
-      const pr=quant(r,levels), pg=quant(g,levels), pb=quant(b,levels);
-      const teal=[6,255,225], orange=[255,126,32];
-      const map=[lerp(teal[0],orange[0],l),lerp(teal[1],orange[1],l),lerp(teal[2],orange[2],l)];
-      let nr=lerp(pr,map[0],.26), ng=lerp(pg,map[1],.26), nb=lerp(pb,map[2],.26);
-      nr += e*settings.edge*1.9; ng += e*settings.edge*2.2; nb += e*settings.edge*1.4;
-      const f=applyFinish(nr,ng,nb,e);
-      out[i]=f[0];out[i+1]=f[1];out[i+2]=f[2];out[i+3]=255;
-    }
-    return out;
-  }
-
-  function vhsEffect(src,w,h,time){
-    const out = new Uint8ClampedArray(src.data.length);
-    const maxShift = Math.round(2 + settings.glitch/9);
-    const levels = Math.max(12, Math.round(getLevels()*.72));
-    for(let y=0;y<h;y++){
-      const wave = Math.sin(y*.035 + time*5.2) * maxShift;
-      const burst = (Math.sin(time*9 + y*.009) > .985) ? maxShift*2.8 : 0;
-      const off = Math.round(wave + burst);
-      for(let x=0;x<w;x++){
-        const xr=clamp(x+off+2,0,w-1), xg=clamp(x+off,0,w-1), xb=clamp(x+off-2,0,w-1);
-        const ri=idx(xr,y,w), gi=idx(xg,y,w), bi=idx(xb,y,w), oi=idx(x,y,w);
-        let r=quant(src.data[ri],levels), g=quant(src.data[gi+1],levels), b=quant(src.data[bi+2],levels);
-        const scan = (y%3===0) ? .76 : 1;
-        const noise = (pseudo(x,y,time)-.5) * settings.glitch*.8;
-        const f=applyFinish((r+noise)*scan,(g+noise)*scan,(b+noise)*scan,0);
-        out[oi]=f[0];out[oi+1]=f[1];out[oi+2]=f[2];out[oi+3]=255;
-      }
-    }
-    return out;
-  }
-
-  function comicEffect(src,w,h,time){
-    const out = new Uint8ClampedArray(src.data.length), levels = Math.max(5, Math.round(getLevels()*.36));
-    for(let y=0;y<h;y++) for(let x=0;x<w;x++){
-      const i=idx(x,y,w), e=edgeAmount(src.data,x,y,w,h);
-      let r=quant(src.data[i],levels), g=quant(src.data[i+1],levels), b=quant(src.data[i+2],levels);
-      const ink = Math.min(1, e*(.7+settings.edge/46));
-      r=lerp(r,0,ink); g=lerp(g,0,ink); b=lerp(b,0,ink);
-      const f=applyFinish(r,g,b,e*.45);
-      out[i]=f[0];out[i+1]=f[1];out[i+2]=f[2];out[i+3]=255;
-    }
-    return out;
-  }
-
-  function blueprintEffect(src,w,h,time){
-    const out = new Uint8ClampedArray(src.data.length);
-    for(let y=0;y<h;y++) for(let x=0;x<w;x++){
-      const i=idx(x,y,w), l=lum(src.data[i],src.data[i+1],src.data[i+2])/255, e=edgeAmount(src.data,x,y,w,h);
-      const grid = (x%32===0 || y%32===0) ? .18 : 0;
-      let r=lerp(0,80,l)+e*220+grid*80, g=lerp(45,255,l)+e*190+grid*140, b=lerp(65,230,l)+e*160+grid*140;
-      const f=applyFinish(r,g,b,e);
-      out[i]=f[0];out[i+1]=f[1];out[i+2]=f[2];out[i+3]=255;
-    }
-    return out;
-  }
-
-  function oilPixelEffect(src,w,h,time){
-    const out = new Uint8ClampedArray(src.data.length), radius = blockFrom(10,2), levels = Math.max(10, Math.round(getLevels()*.56));
-    for(let y=0;y<h;y++) for(let x=0;x<w;x++){
-      const angle = Math.sin((x+y)*.012 + time*.65) * Math.PI;
-      const sx=clamp(Math.round(x + Math.cos(angle)*radius),0,w-1), sy=clamp(Math.round(y + Math.sin(angle)*radius),0,h-1);
-      const i=idx(x,y,w), si=idx(sx,sy,w);
-      let r=quant((src.data[i]*.45 + src.data[si]*.55),levels), g=quant((src.data[i+1]*.45 + src.data[si+1]*.55),levels), b=quant((src.data[i+2]*.45 + src.data[si+2]*.55),levels);
-      const f=applyFinish(r,g,b,edgeAmount(src.data,x,y,w,h)*.25);
-      out[i]=f[0];out[i+1]=f[1];out[i+2]=f[2];out[i+3]=255;
-    }
-    return out;
-  }
-
-  function dreamEffect(src,w,h,time){
-    const out = new Uint8ClampedArray(src.data.length), levels = Math.max(16, Math.round(getLevels()*.9));
-    for(let y=0;y<h;y++) for(let x=0;x<w;x++){
-      const i=idx(x,y,w), r=src.data[i], g=src.data[i+1], b=src.data[i+2];
-      const l=lum(r,g,b)/255;
-      let nr=quant(r,levels), ng=quant(g,levels), nb=quant(b,levels);
-      const bloom=Math.pow(l,2.25)*(settings.glow/100)*90;
-      nr=nr+bloom+18*Math.sin(time+x*.01); ng=ng+bloom*.85+10; nb=nb+bloom*1.15+18;
-      const f=applyFinish(nr,ng,nb,edgeAmount(src.data,x,y,w,h)*.15);
-      out[i]=f[0];out[i+1]=f[1];out[i+2]=f[2];out[i+3]=255;
-    }
-    return out;
-  }
-
-  function blendToOriginal(effectData, srcData){
-    const mix = settings.mix/100;
-    for(let i=0;i<effectData.length;i+=4){
-      effectData[i] = clamp(lerp(srcData[i], effectData[i], mix));
-      effectData[i+1] = clamp(lerp(srcData[i+1], effectData[i+1], mix));
-      effectData[i+2] = clamp(lerp(srcData[i+2], effectData[i+2], mix));
-      effectData[i+3] = 255;
-    }
-  }
-
-  function renderEffectTo(source, targetCtx, w, h, time){
-    workCanvas.width = w; workCanvas.height = h;
-    wctx.imageSmoothingEnabled = true;
-    wctx.drawImage(source,0,0,w,h);
-    const src = wctx.getImageData(0,0,w,h);
-    let out;
-    const mode = effectSelect.value;
-    if(mode==='minecraft' || mode==='arcade8' || mode==='pixel' || mode==='mosaic') out = pixelBlockEffect(src,w,h,mode,time);
-    else if(mode==='neonDesert') out = neonDesertEffect(src,w,h,time);
-    else if(mode==='vhs') out = vhsEffect(src,w,h,time);
-    else if(mode==='comic') out = comicEffect(src,w,h,time);
-    else if(mode==='blueprint') out = blueprintEffect(src,w,h,time);
-    else if(mode==='oilpixel') out = oilPixelEffect(src,w,h,time);
-    else out = dreamEffect(src,w,h,time);
-    blendToOriginal(out, src.data);
-    targetCtx.putImageData(new ImageData(out,w,h),0,0);
-    drawOverlay(targetCtx,w,h,mode,time);
-  }
-
-  function drawOverlay(ctx,w,h,mode,time){
-    ctx.save();
-    if(settings.glow>0){
-      ctx.globalCompositeOperation='screen';
-      ctx.globalAlpha=Math.min(.32, settings.glow/260);
-      ctx.filter=`blur(${Math.max(2, settings.glow/14)}px) saturate(1.2)`;
-      ctx.drawImage(ctx.canvas,0,0,w,h);
-      ctx.filter='none';
-    }
-    if(mode==='minecraft'){
-      const b=blockFrom(26,4); ctx.globalAlpha=.18; ctx.strokeStyle='rgba(0,0,0,.75)'; ctx.lineWidth=1;
-      for(let x=0;x<w;x+=b){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();}
-      for(let y=0;y<h;y+=b){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
-    }
-    if(mode==='vhs' || mode==='arcade8'){
-      ctx.globalAlpha=mode==='vhs'? .17:.1; ctx.fillStyle='rgba(0,0,0,.85)';
-      for(let y=0;y<h;y+=4) ctx.fillRect(0,y,w,1);
-      if(mode==='vhs'){
-        ctx.globalAlpha=.18 + (settings.glitch/600); ctx.fillStyle='rgba(255,255,255,.25)';
-        const gy=(Math.sin(time*2.6)*.5+.5)*h; ctx.fillRect(0,gy,w,2+settings.glitch/13);
-      }
-    }
-    if(mode==='blueprint'){
-      ctx.globalAlpha=.24; ctx.strokeStyle='rgba(255,255,255,.5)'; ctx.lineWidth=1;
-      for(let x=0;x<w;x+=64){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();}
-      for(let y=0;y<h;y+=64){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
-    }
-    ctx.restore();
-  }
-
-  function renderLoop(now=0){
-    if(!isExporting && video.readyState >= 2){
-      const capFps = 34;
-      if(now - lastFrameTime > 1000/capFps){
-        renderEffectTo(video,pctx,previewCanvas.width,previewCanvas.height,now/1000);
-        lastFrameTime = now;
-      }
-    }
-    renderId = requestAnimationFrame(renderLoop);
-  }
-
-  function fitPreview(){
-    const vw = video.videoWidth || 1280, vh = video.videoHeight || 720;
-    const ratio = vw/vh;
-    const maxW = Math.min(960, Math.max(360, window.innerWidth - 40));
-    previewW = Math.round(maxW);
-    previewH = Math.round(previewW / ratio);
-    if(previewH > 720){ previewH = 720; previewW = Math.round(previewH * ratio); }
-    previewCanvas.width = previewW; previewCanvas.height = previewH;
-  }
-
-  function updateEffectHint(){ effectHint.textContent = effects[effectSelect.value] || ''; }
-  function updateReadouts(){ document.querySelectorAll('.slider').forEach(s=>{ settings[s.dataset.key] = Number(s.value); const r=document.querySelector(`[data-read="${s.dataset.key}"]`); if(r) r.textContent=s.value; }); }
-  function updateCodecStatus(){
-    const mime = pickMime();
-    const mp4 = mime.includes('mp4');
-    codecStatus.innerHTML = mp4 ? `Encoder ready: <span style="color:var(--ok)">MP4 supported</span> in this browser. Export uses your selected FPS and bitrate.` : `Encoder ready: <span style="color:var(--orange)">MP4 not exposed here</span>. Export will use ${mime || 'the browser default'} so the render still completes.`;
-  }
-  function pickMime(){
-    if(!window.MediaRecorder || !MediaRecorder.isTypeSupported) return '';
-    const candidates = [
-      'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
-      'video/mp4;codecs=h264,aac',
-      'video/mp4',
-      'video/webm;codecs=vp9,opus',
-      'video/webm;codecs=vp8,opus',
-      'video/webm'
-    ];
-    return candidates.find(t => MediaRecorder.isTypeSupported(t)) || '';
-  }
-
-  function setupVideoFile(file){
-    if(!file) return;
-    if(currentUrl) URL.revokeObjectURL(currentUrl);
-    currentUrl = URL.createObjectURL(file);
-    video.src = currentUrl;
-    video.loop = true; video.muted = false; video.playsInline = true;
-    video.onloadedmetadata = () => {
-      fitPreview();
-      emptyState.classList.add('hide');
-      playBtn.disabled = false; restartBtn.disabled = false; exportBtn.disabled = false;
-      const dur = Number.isFinite(video.duration) ? `${video.duration.toFixed(1)}s` : 'unknown duration';
-      videoInfo.textContent = `${file.name} • ${video.videoWidth}×${video.videoHeight} • ${dur}`;
-      bitrateInput.value = qualityPresets[qualitySelect.value].bitrate;
-      video.currentTime = 0;
-      video.play().then(()=>{ playBtn.textContent='Pause'; }).catch(()=>{ playBtn.textContent='Play'; });
+    const game = {
+      mode:'note', instrument:'rhodes', level:1, score:0, levelScore:0, streak:0, lives:3,
+      timeLeft:30, levelDuration:30, running:false, current:null, selected:[], challengeStarted:false,
+      audio:null, master:null, ambience:null, trafficOn:true, timerId:null, lastTick:0, correctCount:0,
+      repeatPenalty:0, awaitingNext:false
     };
-  }
 
-  function computeExportSize(){
-    const q = qualityPresets[qualitySelect.value];
-    const vw = video.videoWidth || 1280, vh = video.videoHeight || 720;
-    const longSide = Math.max(vw,vh);
-    const scale = Math.min(1, q.max / longSide);
-    let ew = Math.max(2, Math.round(vw * scale / 2) * 2);
-    let eh = Math.max(2, Math.round(vh * scale / 2) * 2);
-    return {w:ew,h:eh,label:q.label};
-  }
-
-  async function exportRender(){
-    if(!video.src || !window.MediaRecorder){ alert('This browser does not expose MediaRecorder, so this single-file app cannot export video here.'); return; }
-    const fps = Math.max(12, Math.min(60, Number(fpsInput.value) || 30));
-    const bitrate = Math.max(.4, Math.min(40, Number(bitrateInput.value) || 5)) * 1000000;
-    const {w,h,label} = computeExportSize();
-    exportCanvas.width = w; exportCanvas.height = h;
-    const mimeType = pickMime();
-    const ext = mimeType.includes('mp4') ? 'mp4' : 'webm';
-    const canvasStream = exportCanvas.captureStream(fps);
-
-    let originalLoop = video.loop, originalMuted = video.muted, originalVolume = video.volume;
-    try{
-      if(audioToggle.checked && video.captureStream){
-        const sourceStream = video.captureStream();
-        sourceStream.getAudioTracks().forEach(track => canvasStream.addTrack(track));
-      }
-    }catch(err){ console.warn('Audio track capture unavailable:', err); }
-
-    let recorder;
-    try{
-      recorder = new MediaRecorder(canvasStream, mimeType ? { mimeType, videoBitsPerSecond: bitrate } : { videoBitsPerSecond: bitrate });
-    }catch(err){
-      alert('Your browser could not start the selected recorder. Try a lower bitrate or another browser.');
-      return;
-    }
-    const chunks = [];
-    recorder.ondataavailable = e => { if(e.data && e.data.size) chunks.push(e.data); };
-    const done = new Promise(resolve => recorder.onstop = resolve);
-
-    isExporting = true; progressWrap.classList.add('show'); progressBar.style.width='0%';
-    exportBtn.disabled = true; playBtn.disabled = true; restartBtn.disabled = true;
-    video.loop = false; video.muted = audioToggle.checked ? false : true; video.volume = audioToggle.checked ? 0 : originalVolume;
-    video.currentTime = 0;
-    await new Promise(resolve => video.onseeked = resolve);
-
-    const start = performance.now();
-    recorder.start(250);
-    await video.play();
-
-    let exportRAF;
-    const draw = (t) => {
-      renderEffectTo(video, ectx, w, h, t/1000);
-      const pct = video.duration ? Math.min(100, (video.currentTime / video.duration) * 100) : Math.min(100, ((performance.now()-start)/1000) * 8);
-      progressBar.style.width = pct.toFixed(1)+'%';
-      if(video.ended || (video.duration && video.currentTime >= video.duration-.035)){
-        try{ recorder.stop(); }catch(e){}
-        return;
-      }
-      exportRAF = requestAnimationFrame(draw);
+    const els = {
+      home: document.getElementById('homeScreen'), game: document.getElementById('gameScreen'),
+      startBtn: document.getElementById('startBtn'), howBtn: document.getElementById('howBtn'),
+      helpModal: document.getElementById('helpModal'), closeHelpBtn: document.getElementById('closeHelpBtn'),
+      resultModal: document.getElementById('resultModal'), resultTitle: document.getElementById('resultTitle'), resultBody: document.getElementById('resultBody'),
+      nextLevelBtn: document.getElementById('nextLevelBtn'), resultRestartBtn: document.getElementById('resultRestartBtn'), resultHomeBtn: document.getElementById('resultHomeBtn'),
+      keyboard: document.getElementById('keyboard'), modeHud: document.getElementById('modeHud'), levelHud: document.getElementById('levelHud'),
+      timerHud: document.getElementById('timerHud'), scoreHud: document.getElementById('scoreHud'), triesHud: document.getElementById('triesHud'), timeMeter: document.getElementById('timeMeter'),
+      promptText: document.getElementById('promptText'), feedback: document.getElementById('feedback'), soundPulse: document.getElementById('soundPulse'),
+      challengeTitle: document.getElementById('challengeTitle'), challengeCopy: document.getElementById('challengeCopy'), answerDisplay: document.getElementById('answerDisplay'),
+      replayBtn: document.getElementById('replayBtn'), submitBtn: document.getElementById('submitBtn'), clearBtn: document.getElementById('clearBtn'),
+      trafficBtn: document.getElementById('trafficBtn'), homeBtn: document.getElementById('homeBtn'), restartBtn: document.getElementById('restartBtn'), tipList: document.getElementById('tipList'),
+      gameViewport: document.getElementById('gameViewport'), gameCanvas: document.getElementById('gameCanvas'), gameBgVideo: document.getElementById('gameBgVideo'),
+      countdown: document.getElementById('countdown'), countNum: document.getElementById('countNum')
     };
-    draw(performance.now());
-    await done;
-    if(exportRAF) cancelAnimationFrame(exportRAF);
-    canvasStream.getTracks().forEach(t=>t.stop());
-    video.pause(); video.loop = originalLoop; video.muted = originalMuted; video.volume = originalVolume; video.currentTime = 0;
-    isExporting = false; exportBtn.disabled = false; playBtn.disabled = false; restartBtn.disabled = false; playBtn.textContent = 'Play';
-    progressBar.style.width='100%';
 
-    const blob = new Blob(chunks, { type: recorder.mimeType || mimeType || 'video/webm' });
-    const a = document.createElement('a');
-    const stamp = new Date().toISOString().replace(/[:.]/g,'-').slice(0,19);
-    a.href = URL.createObjectURL(blob);
-    a.download = `VIDipulate_${label}_${effectSelect.value}_${stamp}.${ext}`;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(()=> URL.revokeObjectURL(a.href), 10000);
-    setTimeout(()=> progressWrap.classList.remove('show'), 1800);
-    updateCodecStatus();
-  }
-
-  function resizeLoader(){ loaderCanvas.width = innerWidth * devicePixelRatio; loaderCanvas.height = innerHeight * devicePixelRatio; }
-  function buildDesertBlocks(){
-    const W = loaderCanvas.width, H = loaderCanvas.height, dpr = devicePixelRatio;
-    const block = Math.max(5*dpr, Math.round(Math.min(W,H)/96));
-    const blocks = [];
-    const tones = ['#033f45','#04656b','#088b91','#10c8c9','#7ffff2'];
-    const add = (x,y,tone,delay=0) => blocks.push({x,y,tx:x,ty:y,vx:0,vy:0,tone,delay,settled:false,rot:0});
-    const gridW = Math.floor(W/block), gridH = Math.floor(H/block);
-    function addRect(gx,gy,gw,gh,tone){ for(let y=gy;y<gy+gh;y++) for(let x=gx;x<gx+gw;x++) add(x*block,y*block,tone,(x+y)*5); }
-    function addLine(gx1,gy1,gx2,gy2,thick,tone){
-      const steps = Math.max(Math.abs(gx2-gx1), Math.abs(gy2-gy1));
-      for(let i=0;i<=steps;i++){
-        const x = Math.round(lerp(gx1,gx2,i/steps)), y = Math.round(lerp(gy1,gy2,i/steps));
-        addRect(x,y,thick,thick,tone);
+    function clamp(v,min,max){return Math.min(max, Math.max(min, v));}
+    function fitGameCanvas(){
+      if(!els.gameViewport || !els.gameCanvas) return;
+      const baseW = 480, baseH = 852;
+      const vw = Math.max(1, els.gameViewport.clientWidth || window.innerWidth);
+      const vh = Math.max(1, els.gameViewport.clientHeight || window.innerHeight);
+      const portraitLike = vw <= vh;
+      const scale = Math.min(vw / baseW, vh / baseH);
+      const x = Math.round((vw - baseW * scale) / 2);
+      const y = Math.round((vh - baseH * scale) / 2);
+      els.gameCanvas.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
+      if(els.gameBgVideo){
+        els.gameBgVideo.style.objectFit = portraitLike ? 'fill' : 'fill';
       }
     }
-    const ground = Math.floor(gridH*.72);
-    for(let y=ground;y<gridH;y++) for(let x=0;x<gridW;x++){ if((x+y)%2!==0 || y>ground+2) add(x*block,y*block,tones[(x+y)%3],(x*3+y*2)); }
-    addLine(0,ground,Math.floor(gridW*.18),Math.floor(gridH*.56),2,tones[1]);
-    addLine(Math.floor(gridW*.13),ground,Math.floor(gridW*.33),Math.floor(gridH*.46),2,tones[2]);
-    addLine(Math.floor(gridW*.28),ground,Math.floor(gridW*.52),Math.floor(gridH*.59),2,tones[1]);
-    addLine(Math.floor(gridW*.46),ground,Math.floor(gridW*.68),Math.floor(gridH*.43),2,tones[3]);
-    addLine(Math.floor(gridW*.62),ground,Math.floor(gridW*.88),Math.floor(gridH*.55),2,tones[2]);
-    addLine(Math.floor(gridW*.82),ground,gridW-1,Math.floor(gridH*.49),2,tones[1]);
-    const saguaro = (gx,gy,h,arms=true) => { addRect(gx,gy-h,2,h,tones[4]); if(arms){ addRect(gx-5,gy-h+6,2,8,tones[3]); addRect(gx-4,gy-h+6,5,2,tones[3]); addRect(gx+5,gy-h+9,2,7,tones[2]); addRect(gx+1,gy-h+9,6,2,tones[2]); } };
-    saguaro(Math.floor(gridW*.21),ground,23,true); saguaro(Math.floor(gridW*.74),ground,28,true); saguaro(Math.floor(gridW*.52),ground,15,false);
-    for(let r=0;r<9;r++) for(let a=0;a<36;a++){
-      const cx=Math.floor(gridW*.82), cy=Math.floor(gridH*.24);
-      const x=Math.round(cx+Math.cos(a/36*Math.PI*2)*r), y=Math.round(cy+Math.sin(a/36*Math.PI*2)*r*.72);
-      if(r>2 && (a+r)%3===0) add(x*block,y*block,tones[Math.min(4,2+Math.floor(r/3))],a*8+r*15);
+    function pick(arr){return arr[Math.floor(Math.random()*arr.length)];}
+    function shuffle(arr){return arr.slice().sort(()=>Math.random()-.5);}
+    function uniq(arr){return [...new Set(arr)];}
+    function sameSet(a,b){
+      if(a.length !== b.length) return false;
+      const A = [...a].sort(); const B = [...b].sort();
+      return A.every((x,i)=>x===B[i]);
     }
-    blocks.forEach(b=>{ b.x = b.tx + (Math.random()-.5)*W*.9; b.y = -H*.22 - Math.random()*H*.5; });
-    return {blocks,block,tones};
-  }
+    function prettyList(labels){return labels.map(x=>x.replace('#','♯')).join(' • ');}
+    function setFeedback(text,type='info'){
+      els.feedback.className = `feedback ${type}`;
+      els.feedback.textContent = text;
+    }
 
-  function startLoading(){
-    home.classList.remove('active'); loading.classList.add('active'); resizeLoader();
-    const ctx = loaderCanvas.getContext('2d');
-    let scene = buildDesertBlocks();
-    const duration = 5000, crumbleAt = 3500, start = performance.now();
-    let lastLow = 0;
-    function anim(now){
-      const elapsed = now-start, W=loaderCanvas.width,H=loaderCanvas.height;
-      ctx.fillStyle='#06201f'; ctx.fillRect(0,0,W,H);
-      ctx.save(); ctx.globalAlpha=.2; ctx.strokeStyle='rgba(127,255,242,.25)'; ctx.lineWidth=devicePixelRatio;
-      for(let y=0;y<H;y+=scene.block*4){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
-      for(let x=0;x<W;x+=scene.block*4){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
-      ctx.restore();
-      const lowFrame = now - lastLow > 82;
-      if(lowFrame) lastLow = now;
-      scene.blocks.forEach((b,i)=>{
-        if(elapsed < crumbleAt){
-          const p = Math.min(1, Math.max(0, (elapsed-b.delay)/1500));
-          const ease = 1 - Math.pow(1-p,3);
-          b.x = lerp(b.x,b.tx,ease*.18); b.y = lerp(b.y,b.ty,ease*.18);
-        }else if(lowFrame){
-          const p = (elapsed-crumbleAt)/(duration-crumbleAt);
-          b.vy += scene.block*(.025 + p*.08); b.vx += Math.sin(i*3.1+elapsed*.002)*.08*scene.block;
-          b.y += b.vy; b.x += b.vx; b.rot += b.vx*.004;
-          const floor = H - scene.block*(1+(i%13)*.13);
-          if(b.y > floor){ b.y=floor; b.vy*=-.18; b.vx*=.72; }
-        }
-        ctx.save(); ctx.translate(b.x+scene.block/2,b.y+scene.block/2); ctx.rotate(b.rot);
-        ctx.fillStyle=b.tone; ctx.shadowColor=b.tone; ctx.shadowBlur=10*devicePixelRatio;
-        ctx.fillRect(-scene.block/2,-scene.block/2,scene.block*.92,scene.block*.92);
-        ctx.restore();
+    function initAudio(){
+      if(game.audio) return;
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      game.audio = new AudioContext();
+      game.master = game.audio.createGain();
+      game.master.gain.value = 0.72;
+      const comp = game.audio.createDynamicsCompressor();
+      comp.threshold.value = -22; comp.knee.value = 24; comp.ratio.value = 4; comp.attack.value = .006; comp.release.value = .18;
+      game.master.connect(comp).connect(game.audio.destination);
+      game.ambience = createTrafficAmbience(game.audio, game.master);
+    }
+    function resumeAudio(){
+      initAudio();
+      if(game.audio.state === 'suspended') game.audio.resume();
+    }
+
+    function envGain(ctx, start, attack, decay, sustainLevel, release, totalDuration, peak=1){
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, start);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), start + attack);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, sustainLevel), start + attack + decay);
+      g.gain.setValueAtTime(Math.max(0.0002, sustainLevel), start + Math.max(attack+decay, totalDuration-release));
+      g.gain.exponentialRampToValueAtTime(0.0001, start + totalDuration);
+      return g;
+    }
+
+    function playRhodes(freq, when=game.audio.currentTime, dur=1.2, velocity=1){
+      const ctx = game.audio;
+      const out = ctx.createGain(); out.gain.value = 0.18 * velocity;
+      const filter = ctx.createBiquadFilter(); filter.type='lowpass'; filter.frequency.setValueAtTime(5400, when); filter.Q.value=.8;
+      const trem = ctx.createOscillator(); trem.frequency.value = 5.2;
+      const tremGain = ctx.createGain(); tremGain.gain.value = .045;
+      trem.connect(tremGain); tremGain.connect(out.gain); trem.start(when); trem.stop(when+dur+.08);
+      const ratios = [1,2,3.01,4.02];
+      const gains = [.9,.22,.12,.06];
+      ratios.forEach((r,i)=>{
+        const o = ctx.createOscillator();
+        o.type = i===0 ? 'sine' : 'triangle';
+        o.frequency.setValueAtTime(freq*r, when);
+        if(i>0) o.frequency.exponentialRampToValueAtTime(freq*r*.996, when+.18);
+        const eg = envGain(ctx, when, .012, .36, .18*gains[i], .5, dur, gains[i]);
+        o.connect(eg).connect(filter);
+        o.start(when); o.stop(when+dur+.08);
       });
-      if(elapsed < duration) requestAnimationFrame(anim);
-      else { loading.classList.remove('active'); app.classList.add('active'); updateCodecStatus(); if(!renderId) renderLoop(); }
+      const bell = ctx.createOscillator(); bell.type='sine'; bell.frequency.setValueAtTime(freq*7.03, when);
+      const bellEg = envGain(ctx, when, .002, .12, .0006, .08, Math.min(.38,dur), .18);
+      bell.connect(bellEg).connect(filter); bell.start(when); bell.stop(when+.42);
+      filter.connect(out).connect(game.master);
+      return out;
     }
-    requestAnimationFrame(anim);
-  }
 
-  enterBtn.addEventListener('click', startLoading);
-  window.addEventListener('resize', () => { if(loading.classList.contains('active')) resizeLoader(); if(video.readyState>=1) fitPreview(); });
-  videoInput.addEventListener('change', e => setupVideoFile(e.target.files[0]));
-  playBtn.addEventListener('click', async () => { if(video.paused){ await video.play(); playBtn.textContent='Pause'; } else { video.pause(); playBtn.textContent='Play'; } });
-  restartBtn.addEventListener('click', async () => { video.currentTime=0; await video.play(); playBtn.textContent='Pause'; });
-  exportBtn.addEventListener('click', exportRender);
-  effectSelect.addEventListener('change', updateEffectHint);
-  qualitySelect.addEventListener('change', () => { bitrateInput.value = qualityPresets[qualitySelect.value].bitrate; });
-  document.querySelectorAll('.slider').forEach(s => s.addEventListener('input', updateReadouts));
-  updateReadouts(); updateEffectHint(); updateCodecStatus();
-})();
-</script>
+    function playPiano(freq, when=game.audio.currentTime, dur=1.35, velocity=1){
+      const ctx = game.audio;
+      const out = ctx.createGain(); out.gain.value = 0.19 * velocity;
+      const filter = ctx.createBiquadFilter(); filter.type='lowpass'; filter.frequency.setValueAtTime(7200, when); filter.frequency.exponentialRampToValueAtTime(2600, when+dur*.72); filter.Q.value=.55;
+      const partials = [1,2,3,4,5,6.01];
+      const gains = [.95,.34,.19,.10,.055,.03];
+      partials.forEach((p,i)=>{
+        const o = ctx.createOscillator();
+        o.type = i<2 ? 'triangle' : 'sine';
+        o.frequency.setValueAtTime(freq*p*(1+(i*.0007)), when);
+        o.frequency.exponentialRampToValueAtTime(freq*p*.998, when+dur*.7);
+        const eg = envGain(ctx, when, .004, .42+(i*.04), .03*gains[i], .55, dur, gains[i]);
+        o.connect(eg).connect(filter); o.start(when); o.stop(when+dur+.08);
+      });
+      const hammer = ctx.createBufferSource();
+      const buffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate*.025), ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for(let i=0;i<data.length;i++) data[i]=(Math.random()*2-1)*Math.pow(1-i/data.length,2.7);
+      hammer.buffer = buffer;
+      const hFilter = ctx.createBiquadFilter(); hFilter.type='highpass'; hFilter.frequency.value=1800;
+      const hGain = ctx.createGain(); hGain.gain.value=.035*velocity;
+      hammer.connect(hFilter).connect(hGain).connect(filter); hammer.start(when); hammer.stop(when+.03);
+      filter.connect(out).connect(game.master);
+      return out;
+    }
+
+    function playGuitar(freq, when=game.audio.currentTime, dur=1.05, velocity=1){
+      const ctx = game.audio;
+      const out = ctx.createGain(); out.gain.value = .27 * velocity;
+      const delay = ctx.createDelay(1);
+      delay.delayTime.setValueAtTime(1/freq, when);
+      const feedback = ctx.createGain(); feedback.gain.setValueAtTime(.88, when); feedback.gain.exponentialRampToValueAtTime(.35, when+dur);
+      const damp = ctx.createBiquadFilter(); damp.type='lowpass'; damp.frequency.setValueAtTime(4100, when); damp.frequency.exponentialRampToValueAtTime(1500, when+dur);
+      const body = ctx.createBiquadFilter(); body.type='peaking'; body.frequency.value=220; body.Q.value=.85; body.gain.value=3;
+      delay.connect(damp).connect(feedback).connect(delay);
+      delay.connect(body).connect(out).connect(game.master);
+      const noise = ctx.createBufferSource();
+      const len = Math.max(2, Math.floor(ctx.sampleRate / freq));
+      const buffer = ctx.createBuffer(1, len, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for(let i=0;i<len;i++) data[i]=(Math.random()*2-1)*velocity;
+      noise.buffer = buffer;
+      const pluckGain = envGain(ctx, when, .001, .035, .001, .04, .09, .75);
+      noise.connect(pluckGain).connect(delay);
+      noise.start(when); noise.stop(when+.1);
+      // Add a quiet pitch anchor so lower notes stay identifiable.
+      const anchor = ctx.createOscillator(); anchor.type='triangle'; anchor.frequency.setValueAtTime(freq, when);
+      const aGain = envGain(ctx, when, .006, .18, .015, .25, dur, .16);
+      anchor.connect(aGain).connect(body); anchor.start(when); anchor.stop(when+dur+.08);
+    }
+
+    function playNote(note, dur=1.1, delay=0, vel=1){
+      resumeAudio();
+      const when = game.audio.currentTime + delay;
+      pulseVisual(dur+delay);
+      if(game.instrument === 'rhodes') playRhodes(note.freq, when, dur, vel);
+      else if(game.instrument === 'piano') playPiano(note.freq, when, dur, vel);
+      else playGuitar(note.freq, when, Math.min(dur,1.25), vel);
+    }
+
+    function playChallenge(){
+      if(!game.current) return;
+      resumeAudio();
+      if(game.mode === 'note'){
+        playNote(game.current.note, .95, 0, 1);
+      } else {
+        const notes = game.current.notes.map(l=>noteByLabel[l]).filter(Boolean);
+        const isGuitar = game.instrument === 'guitar';
+        notes.forEach((n,i)=>playNote(n, 1.45, isGuitar ? i*.035 : i*.008, .82));
+      }
+      game.repeatPenalty = Math.min(game.repeatPenalty + 1, 3);
+    }
+
+    function pulseVisual(duration=.8){
+      els.soundPulse.classList.add('playing');
+      clearTimeout(pulseVisual.t);
+      pulseVisual.t = setTimeout(()=>els.soundPulse.classList.remove('playing'), duration*1000);
+    }
+
+    function createTrafficAmbience(ctx, destination){
+      const ambGain = ctx.createGain(); ambGain.gain.value = 0.0;
+      const noise = ctx.createBufferSource();
+      const length = ctx.sampleRate * 3;
+      const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for(let i=0;i<length;i++) data[i]=(Math.random()*2-1)*0.22;
+      noise.buffer = buffer; noise.loop = true;
+      const low = ctx.createBiquadFilter(); low.type='lowpass'; low.frequency.value=330; low.Q.value=.3;
+      const high = ctx.createBiquadFilter(); high.type='highpass'; high.frequency.value=45;
+      noise.connect(low).connect(high).connect(ambGain).connect(destination);
+      noise.start();
+      let carTimer = null;
+      function carPass(){
+        if(!game.trafficOn || !game.audio || game.audio.state !== 'running') return scheduleNext();
+        const now = ctx.currentTime;
+        const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+        const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(.018, now+1.0); g.gain.exponentialRampToValueAtTime(.0001, now+3.8);
+        const osc = ctx.createOscillator(); osc.type='sawtooth'; osc.frequency.setValueAtTime(72+Math.random()*30, now); osc.frequency.linearRampToValueAtTime(90+Math.random()*35, now+1.8); osc.frequency.linearRampToValueAtTime(50+Math.random()*20, now+3.8);
+        const f = ctx.createBiquadFilter(); f.type='lowpass'; f.frequency.value=260+Math.random()*150; f.Q.value=.6;
+        if(pan){ pan.pan.setValueAtTime(Math.random()<.5?-1:1, now); pan.pan.linearRampToValueAtTime(Math.random()<.5?-1:1, now+3.8); osc.connect(f).connect(g).connect(pan).connect(destination); }
+        else { osc.connect(f).connect(g).connect(destination); }
+        osc.start(now); osc.stop(now+3.9);
+        scheduleNext();
+      }
+      function scheduleNext(){
+        clearTimeout(carTimer);
+        carTimer = setTimeout(carPass, 3500 + Math.random()*6500);
+      }
+      scheduleNext();
+      return {
+        gain: ambGain,
+        set(on){ ambGain.gain.cancelScheduledValues(ctx.currentTime); ambGain.gain.linearRampToValueAtTime(on ? .19 : 0.0, ctx.currentTime + .9); },
+        stop(){ clearTimeout(carTimer); }
+      };
+    }
+
+    function buildKeyboard(){
+      els.keyboard.innerHTML = '<div class="white-row" id="whiteRow"></div><div class="black-layer" id="blackLayer"></div>';
+      const whiteRow = document.getElementById('whiteRow');
+      const blackLayer = document.getElementById('blackLayer');
+      whiteNotes.forEach(n=>{
+        const key = document.createElement('button');
+        key.className = 'key white'; key.dataset.label=n.label; key.dataset.midi=n.midi; key.setAttribute('aria-label', n.label);
+        key.innerHTML = `<span class="key-label">${n.label.replace('#','♯')}</span>`;
+        key.addEventListener('pointerdown', onKeyPress);
+        whiteRow.appendChild(key);
+      });
+      // Black keys are positioned between the 14 visible white keys. 14 white keys = C3 through B4.
+      blackNotes.forEach(n=>{
+        const whiteIndexBefore = whiteNotes.findIndex(w => w.midi > n.midi) - 1;
+        const center = ((whiteIndexBefore + 1) / whiteNotes.length) * 100;
+        const key = document.createElement('button');
+        key.className = 'key black'; key.dataset.label=n.label; key.dataset.midi=n.midi; key.setAttribute('aria-label', n.label);
+        key.style.left = `calc(${center}% - 2.55%)`;
+        key.innerHTML = `<span class="key-label">${n.label.replace('#','♯')}</span>`;
+        key.addEventListener('pointerdown', onKeyPress);
+        blackLayer.appendChild(key);
+      });
+    }
+
+    function flashKey(label, ms=260, selectedFlash=true){
+      const key = document.querySelector(`.key[data-label="${label}"]`);
+      if(!key) return;
+      key.classList.add(selectedFlash ? 'active' : 'active');
+      setTimeout(()=>key.classList.remove('active'), ms);
+    }
+    function markKeys(labels, className){
+      labels.forEach(label=>{
+        const key = document.querySelector(`.key[data-label="${label}"]`);
+        if(key){ key.classList.add(className); setTimeout(()=>key.classList.remove(className), 500); }
+      });
+    }
+    function clearKeySelection(){
+      document.querySelectorAll('.key.selected').forEach(k=>k.classList.remove('selected'));
+    }
+
+    function onKeyPress(e){
+      e.preventDefault();
+      if(!game.running || game.awaitingNext) return;
+      resumeAudio();
+      const label = e.currentTarget.dataset.label;
+      const note = noteByLabel[label];
+      // Always preview the tapped key very softly for tactile feedback.
+      playNote(note, .38, 0, .38);
+      if(game.mode === 'note'){
+        submitSingle(label);
+      }else{
+        toggleChordSelection(label, e.currentTarget);
+      }
+    }
+
+    function toggleChordSelection(label, keyEl){
+      if(game.selected.includes(label)) game.selected = game.selected.filter(x=>x!==label);
+      else game.selected.push(label);
+      keyEl.classList.toggle('selected');
+      updateAnswerDisplay();
+      const needed = game.current?.notes?.length || 0;
+      setFeedback(`Selected ${game.selected.length}/${needed}. Tap all notes in the chord, then lock your answer.`, 'info');
+    }
+
+    function updateAnswerDisplay(){
+      const arr = game.mode === 'chord' ? game.selected : (game.current?.guess?[game.current.guess]:[]);
+      if(!arr || arr.length===0){ els.answerDisplay.innerHTML='<span class="chip">—</span>'; return; }
+      els.answerDisplay.innerHTML = arr.sort((a,b)=>noteByLabel[a].midi-noteByLabel[b].midi).map(x=>`<span class="chip">${x.replace('#','♯')}</span>`).join('');
+    }
+
+    const noteLevelPools = {
+      1: ALL_NOTES.filter(n=>!n.isBlack && n.octave===3),
+      2: ALL_NOTES.filter(n=>n.octave===3),
+      3: ALL_NOTES
+    };
+    const chordLevels = {
+      1: [
+        {name:'C Major', notes:['C3','E3','G3']}, {name:'F Major', notes:['F3','A3','C4']}, {name:'G Major', notes:['G3','B3','D4']},
+        {name:'D Minor', notes:['D3','F3','A3']}, {name:'E Minor', notes:['E3','G3','B3']}, {name:'A Minor', notes:['A3','C4','E4']}
+      ],
+      2: [
+        {name:'C# Minor', notes:['C#3','E3','G#3']}, {name:'Eb Major', notes:['D#3','G3','A#3']}, {name:'F# Minor', notes:['F#3','A3','C#4']},
+        {name:'Bb Major', notes:['A#3','D4','F4']}, {name:'B Minor', notes:['B3','D4','F#4']}, {name:'E Major', notes:['E3','G#3','B3']},
+        {name:'G Minor', notes:['G3','A#3','D4']}
+      ],
+      3: [
+        {name:'Cmaj9', notes:['C3','E3','G3','B3','D4']},
+        {name:'Dm9', notes:['D3','F3','A3','C4','E4']},
+        {name:'Em7', notes:['E3','G3','B3','D4']},
+        {name:'Fmaj9', notes:['F3','A3','C4','E4','G4']},
+        {name:'G9', notes:['G3','B3','D4','F4','A4']},
+        {name:'Am9', notes:['A3','C4','E4','G4','B4']},
+        {name:'Bø7', notes:['B3','D4','F4','A4']}
+      ]
+    };
+
+    function nextChallenge(autoPlay=true){
+      clearKeySelection(); game.selected=[]; game.current=null; game.repeatPenalty=0;
+      if(game.mode === 'note'){
+        const pool = noteLevelPools[game.level];
+        const note = pick(pool);
+        game.current = {note, answer:[note.label], guess:null};
+        els.soundPulse.innerHTML = 'Listen<br>for one note';
+        els.promptText.textContent = game.level === 3 ? 'Level 3: full-range note jumps. Listen for octave placement.' : 'Listen for the note, then tap the matching key.';
+      }else{
+        const chord = pick(chordLevels[game.level]);
+        game.current = {...chord, answer:chord.notes.slice()};
+        els.soundPulse.innerHTML = `${chord.notes.length}<br>keys`;
+        els.promptText.textContent = game.level === 3 ? 'Level 3: color chords. Select every chord tone you hear.' : 'Select every note in the chord, then lock your answer.';
+      }
+      updateAnswerDisplay();
+      updateChallengeText();
+      setFeedback(autoPlay ? 'Listen carefully...' : 'Press Replay Sound when ready.', 'info');
+      if(autoPlay) setTimeout(()=>playChallenge(), 260);
+    }
+
+    function updateChallengeText(){
+      if(game.mode === 'note'){
+        const titles = ['Level 1: Ear Warm-Up','Level 2: Sharps Join In','Level 3: Full Keybed Sprint'];
+        const copies = [
+          'White-key notes only, C3 through B3. Learn the core layout first.',
+          'All notes in the first octave are active, including sharps.',
+          'The whole C-to-B keybed is active, so octave placement matters.'
+        ];
+        els.challengeTitle.textContent = titles[game.level-1];
+        els.challengeCopy.textContent = copies[game.level-1];
+        els.tipList.innerHTML = '<li>Hum the note before tapping.</li><li>Low keys are left, higher keys are right.</li>';
+      } else {
+        const titles = ['Level 1: Major / Minor Triads','Level 2: Sharper Chord Shapes','Level 3: Neo-Soul Color Chords'];
+        const copies = [
+          'Major and minor triads only. Select 3 notes for each answer.',
+          'Triads now include black-key roots and trickier spacing.',
+          'Major 7, minor 9, 9th, and half-diminished colors. Select 4–5 notes.'
+        ];
+        els.challengeTitle.textContent = titles[game.level-1];
+        els.challengeCopy.textContent = copies[game.level-1];
+        els.tipList.innerHTML = '<li>Listen for the bottom note first.</li><li>Count the selected keys before locking.</li><li>Color chords often need 4 or 5 notes.</li>';
+      }
+    }
+
+    function submitSingle(label){
+      if(!game.current) return;
+      game.current.guess = label;
+      updateAnswerDisplay();
+      if(label === game.current.answer[0]){
+        scoreCorrect([label]);
+      } else {
+        scoreWrong([label], game.current.answer);
+      }
+    }
+
+    function submitChord(){
+      if(game.mode !== 'chord' || !game.current || game.awaitingNext) return;
+      const selected = uniq(game.selected);
+      if(selected.length===0){ setFeedback('Tap the notes you hear first, then lock your answer.', 'bad'); return; }
+      if(sameSet(selected, game.current.answer)) scoreCorrect(selected);
+      else scoreWrong(selected, game.current.answer);
+    }
+
+    function scoreCorrect(labels){
+      game.correctCount++;
+      game.streak++;
+      const timeBonus = Math.ceil(game.timeLeft * (game.mode==='note' ? 1.2 : .9));
+      const streakBonus = Math.min(25, game.streak*4);
+      const repeatCost = game.repeatPenalty > 1 ? (game.repeatPenalty-1)*4 : 0;
+      const base = game.mode==='note' ? 45 : (game.level===3 ? 85 : 65);
+      const gained = Math.max(15, base + timeBonus + streakBonus - repeatCost);
+      game.score += gained; game.levelScore += gained;
+      markKeys(labels, 'correct-flash');
+      setFeedback(`Correct +${gained}! ${game.streak>1 ? 'Streak x'+game.streak : 'Nice ear.'}`, 'good');
+      game.awaitingNext = true;
+      setTimeout(()=>{ game.awaitingNext=false; nextChallenge(true); }, 860);
+      updateHud();
+    }
+
+    function scoreWrong(guessLabels, answerLabels){
+      game.lives--; game.streak = 0;
+      game.score = Math.max(0, game.score - 12);
+      markKeys(guessLabels, 'wrong-flash');
+      markKeys(answerLabels, 'correct-flash');
+      const answer = prettyList(answerLabels);
+      setFeedback(`Not quite. Correct: ${answer}. ${game.lives>0 ? game.lives + ' tries left.' : 'Level restarting.'}`, 'bad');
+      game.awaitingNext = true;
+      updateHud();
+      if(game.lives <= 0){
+        setTimeout(()=>restartLevelAfterMiss(), 1200);
+      } else {
+        setTimeout(()=>{ game.awaitingNext=false; nextChallenge(true); }, 1180);
+      }
+    }
+
+    function restartLevelAfterMiss(){
+      game.awaitingNext = false;
+      game.lives = 3;
+      game.streak = 0;
+      game.levelScore = 0;
+      game.timeLeft = game.levelDuration;
+      setFeedback('Three misses. Current level restarted. Listen again.', 'bad');
+      clearKeySelection(); game.selected=[];
+      updateHud(); nextChallenge(true);
+    }
+
+    function updateHud(){
+      els.modeHud.textContent = `${game.mode==='note'?'Notes':'Chords'} • ${game.instrument[0].toUpperCase()+game.instrument.slice(1)}`;
+      els.levelHud.textContent = `${game.level} / 3`;
+      els.timerHud.textContent = `${Math.max(0,game.timeLeft).toFixed(1)}`;
+      els.scoreHud.textContent = `${game.score}`;
+      els.triesHud.textContent = game.lives > 0 ? '♥ '.repeat(game.lives).trim() : '—';
+      const pct = clamp((game.timeLeft / game.levelDuration)*100,0,100);
+      els.timeMeter.style.width = `${pct}%`;
+      els.submitBtn.disabled = game.mode !== 'chord';
+      els.clearBtn.disabled = game.mode !== 'chord';
+      els.trafficBtn.textContent = game.trafficOn ? 'Traffic On' : 'Traffic Off';
+    }
+
+    function timerLoop(timestamp){
+      if(!game.running) return;
+      if(!game.lastTick) game.lastTick = timestamp;
+      const dt = Math.min(.12, (timestamp - game.lastTick)/1000);
+      game.lastTick = timestamp;
+      game.timeLeft -= dt;
+      if(game.timeLeft <= 0){
+        game.timeLeft = 0; updateHud(); completeLevel(); return;
+      }
+      updateHud();
+      requestAnimationFrame(timerLoop);
+    }
+
+    function completeLevel(){
+      game.running = false; game.awaitingNext = true;
+      const bonus = game.lives * 35 + game.correctCount * 8;
+      game.score += bonus;
+      updateHud();
+      els.resultModal.classList.add('show');
+      if(game.level < 3){
+        els.resultTitle.textContent = `Level ${game.level} Complete`;
+        els.resultBody.textContent = `You scored ${game.levelScore} on this level, earned a ${bonus}-point survival bonus, and are ready for Level ${game.level+1}.`;
+        els.nextLevelBtn.textContent = 'Next Level';
+        els.nextLevelBtn.style.display = '';
+      }else{
+        els.resultTitle.textContent = 'Game Complete';
+        els.resultBody.textContent = `Final score: ${game.score}. You finished ${game.mode === 'note' ? 'Single Notes' : 'Chord Mode'} with the ${game.instrument} sound.`;
+        els.nextLevelBtn.textContent = 'Play Again';
+        els.nextLevelBtn.style.display = '';
+      }
+    }
+
+    function startGame(){
+      resumeAudio();
+      els.home.classList.remove('active'); els.game.classList.add('active');
+      fitGameCanvas();
+      if(els.gameBgVideo){ try{ els.gameBgVideo.currentTime = 0; }catch(e){}; els.gameBgVideo.play().catch(()=>{}); }
+      els.resultModal.classList.remove('show'); els.helpModal.classList.remove('show');
+      game.level=1; game.score=0; setupLevel();
+      if(game.ambience) game.ambience.set(game.trafficOn);
+      showCountdown(()=>{
+        game.running = true; game.lastTick = 0; game.challengeStarted = true;
+        nextChallenge(true); requestAnimationFrame(timerLoop);
+      });
+    }
+
+    function setupLevel(){
+      game.levelDuration = game.mode === 'note' ? 30 : 45;
+      game.timeLeft = game.levelDuration; game.lives=3; game.streak=0; game.levelScore=0; game.correctCount=0; game.awaitingNext=false; game.selected=[];
+      clearKeySelection(); updateHud(); updateChallengeText(); updateAnswerDisplay();
+    }
+
+    function nextLevel(){
+      els.resultModal.classList.remove('show');
+      if(game.level >= 3){ game.level = 1; game.score = 0; }
+      else game.level++;
+      setupLevel();
+      showCountdown(()=>{ game.running = true; game.lastTick=0; nextChallenge(true); requestAnimationFrame(timerLoop); });
+    }
+
+    function restartLevel(){
+      els.resultModal.classList.remove('show');
+      setupLevel();
+      setFeedback('Level restarted. Listen closely.', 'info');
+      showCountdown(()=>{ game.running = true; game.lastTick=0; nextChallenge(true); requestAnimationFrame(timerLoop); });
+    }
+
+    function goHome(){
+      game.running=false; game.awaitingNext=false;
+      if(game.ambience) game.ambience.set(false);
+      els.resultModal.classList.remove('show'); els.helpModal.classList.remove('show');
+      els.game.classList.remove('active'); els.home.classList.add('active');
+      if(els.gameBgVideo) els.gameBgVideo.pause();
+    }
+
+    function showCountdown(done){
+      let n=3;
+      els.countNum.textContent = n;
+      els.countdown.classList.add('show');
+      const step = () => {
+        n--;
+        if(n<=0){
+          els.countNum.textContent = 'GO';
+          setTimeout(()=>{ els.countdown.classList.remove('show'); done(); }, 520);
+        } else {
+          els.countNum.textContent = n;
+          els.countNum.style.animation='none'; void els.countNum.offsetWidth; els.countNum.style.animation='pop .8s ease';
+          setTimeout(step, 720);
+        }
+      };
+      setTimeout(step, 720);
+    }
+
+    function bindUI(){
+      document.querySelectorAll('.mode-card').forEach(card=>card.addEventListener('click',()=>{
+        document.querySelectorAll('.mode-card').forEach(c=>c.classList.remove('selected'));
+        card.classList.add('selected'); game.mode=card.dataset.mode;
+      }));
+      document.querySelectorAll('.instrument-card').forEach(card=>card.addEventListener('click',()=>{
+        document.querySelectorAll('.instrument-card').forEach(c=>c.classList.remove('selected'));
+        card.classList.add('selected'); game.instrument=card.dataset.instrument;
+      }));
+      els.startBtn.addEventListener('click', startGame);
+      els.howBtn.addEventListener('click',()=>els.helpModal.classList.add('show'));
+      els.closeHelpBtn.addEventListener('click',()=>els.helpModal.classList.remove('show'));
+      els.replayBtn.addEventListener('click',()=>{ if(game.current) playChallenge(); });
+      els.soundPulse.addEventListener('click',()=>{ if(game.current) playChallenge(); });
+      els.submitBtn.addEventListener('click', submitChord);
+      els.clearBtn.addEventListener('click',()=>{ game.selected=[]; clearKeySelection(); updateAnswerDisplay(); setFeedback('Selection cleared.', 'info'); });
+      els.trafficBtn.addEventListener('click',()=>{ resumeAudio(); game.trafficOn=!game.trafficOn; if(game.ambience) game.ambience.set(game.trafficOn); updateHud(); });
+      els.homeBtn.addEventListener('click', goHome);
+      els.restartBtn.addEventListener('click',()=>{ game.running=false; restartLevel(); });
+      els.nextLevelBtn.addEventListener('click', nextLevel);
+      els.resultRestartBtn.addEventListener('click', restartLevel);
+      els.resultHomeBtn.addEventListener('click', goHome);
+      window.addEventListener('keydown', e=>{
+        if(e.code==='Space'){ e.preventDefault(); if(game.current) playChallenge(); }
+        if(e.code==='Enter' && game.mode==='chord') submitChord();
+      });
+      window.addEventListener('resize', fitGameCanvas);
+      window.addEventListener('orientationchange',()=>setTimeout(fitGameCanvas, 120));
+      fitGameCanvas();
+      document.addEventListener('visibilitychange',()=>{
+        if(document.hidden && game.audio && game.audio.state==='running'){
+          if(game.ambience) game.ambience.set(false);
+          if(els.gameBgVideo) els.gameBgVideo.pause();
+        }else if(!document.hidden){
+          if(game.ambience && game.trafficOn && els.game.classList.contains('active')) game.ambience.set(true);
+          if(els.gameBgVideo && els.game.classList.contains('active')) els.gameBgVideo.play().catch(()=>{});
+        }
+      });
+    }
+
+    buildKeyboard(); bindUI(); updateHud(); updateChallengeText();
+  })();
+  </script>
 </body>
 </html>
