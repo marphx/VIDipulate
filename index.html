@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>VIDipulate</title>
+<style>
+  :root{
+    --bg:#030306;
+    --panel:rgba(8,7,18,.82);
+    --purple:#b84dff;
+    --purple2:#6121ff;
+    --teal:#10ffe8;
+    --teal2:#00a8c8;
+    --orange:#ff8a24;
+    --orange2:#ff4f1a;
+    --white:#f8f4ff;
+    --dim:#a9a5bc;
+    --danger:#ff5377;
+    --ok:#60ffae;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%;background:var(--bg);color:var(--white);font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow-x:hidden}
+  body:before{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:-2;
+    background:
+      radial-gradient(circle at 18% 15%, rgba(184,77,255,.18), transparent 28%),
+      radial-gradient(circle at 82% 22%, rgba(16,255,232,.14), transparent 30%),
+      radial-gradient(circle at 50% 95%, rgba(255,138,36,.12), transparent 34%),
+      linear-gradient(180deg,#020204,#06020b 60%,#020204);
+  }
+  body:after{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opacity:.25;
+    background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.03) 1px,transparent 1px);
+    background-size:32px 32px;
+    mask-image:radial-gradient(circle at 50% 50%,#000 30%,transparent 95%);
+  }
+  .screen{display:none;min-height:100svh;width:100%;padding:clamp(16px,4vw,34px)}
+  .screen.active{display:flex}
+  .home{align-items:center;justify-content:center;text-align:center;position:relative;overflow:hidden}
+  .home-card{width:min(900px,100%);padding:clamp(26px,6vw,64px);border:1px solid rgba(16,255,232,.45);border-radius:32px;background:linear-gradient(145deg,rgba(10,10,24,.88),rgba(4,2,9,.88));box-shadow:0 0 24px rgba(16,255,232,.16),inset 0 0 22px rgba(184,77,255,.12)}
+  .title-wrap{position:relative;margin:0 auto 18px;line-height:.9;filter:drop-shadow(0 0 18px rgba(16,255,232,.45))}
+  .app-title{position:relative;display:inline-block;margin:0;font-size:clamp(3rem,12vw,8.8rem);letter-spacing:.02em;text-transform:none;color:#fff;animation:titleMorph 7.2s steps(1,end) infinite,textPulse 2.4s ease-in-out infinite;text-shadow:0 0 5px #fff,0 0 14px var(--teal),0 0 30px var(--purple),0 0 54px rgba(255,138,36,.45)}
+  .app-title:before,.app-title:after{content:attr(data-text);position:absolute;inset:0;opacity:0;pointer-events:none}
+  .app-title:before{color:var(--teal);transform:translate(-2px,0);clip-path:polygon(0 8%,100% 8%,100% 35%,0 35%);animation:glitchA 7.2s infinite}
+  .app-title:after{color:var(--orange);transform:translate(2px,0);clip-path:polygon(0 62%,100% 62%,100% 90%,0 90%);animation:glitchB 7.2s infinite}
+  @keyframes titleMorph{
+    0%,32%{font-family:Inter,system-ui,sans-serif;font-weight:800;letter-spacing:.015em;filter:none;text-transform:none}
+    33%,65%{font-family:"Courier New",monospace;font-weight:900;letter-spacing:.08em;filter:contrast(1.2);text-transform:uppercase}
+    66%,100%{font-family:Georgia,"Times New Roman",serif;font-weight:900;letter-spacing:.025em;filter:contrast(1.45) saturate(1.3);text-transform:none}
+  }
+  @keyframes textPulse{50%{text-shadow:0 0 6px #fff,0 0 20px var(--teal),0 0 42px var(--purple),0 0 70px rgba(255,138,36,.6)}}
+  @keyframes glitchA{0%,64%{opacity:0}68%,73%{opacity:.85;transform:translate(-4px,-2px)}75%,78%{opacity:.45;transform:translate(3px,1px)}80%,100%{opacity:0}}
+  @keyframes glitchB{0%,66%{opacity:0}70%,76%{opacity:.8;transform:translate(3px,2px)}78%,82%{opacity:.48;transform:translate(-3px,-1px)}84%,100%{opacity:0}}
+  .tagline{max-width:730px;margin:0 auto 28px;color:var(--dim);font-size:clamp(.98rem,2.5vw,1.18rem);line-height:1.55}
+  .btn{appearance:none;border:1px solid rgba(16,255,232,.58);border-radius:18px;background:linear-gradient(145deg,rgba(184,77,255,.15),rgba(16,255,232,.08));color:#fff;padding:13px 18px;font-weight:850;letter-spacing:.05em;text-transform:none;cursor:pointer;box-shadow:0 0 16px rgba(16,255,232,.18),inset 0 0 18px rgba(184,77,255,.16);transition:.18s transform,.18s box-shadow,.18s border-color;min-height:48px}
+  .btn:hover{transform:translateY(-1px);box-shadow:0 0 26px rgba(184,77,255,.28),0 0 18px rgba(16,255,232,.22),inset 0 0 18px rgba(255,138,36,.12);border-color:rgba(255,138,36,.65)}
+  .btn:disabled{opacity:.42;cursor:not-allowed;transform:none}
+  .btn.big{font-size:1.14rem;padding:16px 30px;border-radius:22px;color:#fff;background:linear-gradient(135deg,rgba(16,255,232,.18),rgba(184,77,255,.22),rgba(255,138,36,.14))}
+  .loading{align-items:center;justify-content:center;background:#031716;padding:0;position:relative;overflow:hidden}
+  #loaderCanvas{width:100%;height:100svh;display:block;background:#06201f}
+  .boot-text{position:absolute;left:50%;top:10%;transform:translateX(-50%);font-family:"Courier New",monospace;font-size:clamp(1.3rem,5vw,3.8rem);font-weight:900;letter-spacing:.12em;text-transform:lowercase;color:#fff;text-shadow:0 0 6px #fff,0 0 18px var(--teal),0 0 34px rgba(16,255,232,.8);animation:bootBlink 1s steps(2,end) infinite;z-index:2;white-space:nowrap}
+  @keyframes bootBlink{50%{opacity:.54}}
+  .app{display:none;min-height:100svh;gap:18px;flex-direction:column}
+  .app.active{display:flex}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:14px 16px;border:1px solid rgba(184,77,255,.46);border-radius:24px;background:rgba(5,5,12,.78);box-shadow:0 0 20px rgba(184,77,255,.11),inset 0 0 18px rgba(16,255,232,.06)}
+  .brand{font-family:"Courier New",monospace;font-size:clamp(1.3rem,5vw,2.2rem);font-weight:900;letter-spacing:.08em;text-shadow:0 0 9px var(--teal),0 0 20px var(--purple)}
+  .status{font-size:.84rem;color:var(--dim);max-width:680px;line-height:1.35}
+  .main-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(310px,.75fr);gap:18px;align-items:start}
+  @media(max-width:920px){.main-grid{grid-template-columns:1fr}.screen{padding:12px}.topbar{border-radius:18px}.home-card{border-radius:24px}.controls{order:2}.preview-card{order:1}}
+  .card{border:1px solid rgba(16,255,232,.36);border-radius:24px;background:linear-gradient(145deg,rgba(8,7,18,.88),rgba(3,3,8,.88));box-shadow:0 0 22px rgba(16,255,232,.08),inset 0 0 18px rgba(184,77,255,.06);overflow:hidden}
+  .preview-card{padding:14px}
+  .canvas-wrap{position:relative;border-radius:18px;overflow:hidden;border:1px solid rgba(255,138,36,.34);background:#000;min-height:260px;display:grid;place-items:center;box-shadow:inset 0 0 28px rgba(0,0,0,.8),0 0 18px rgba(255,138,36,.1)}
+  #previewCanvas{width:100%;height:auto;max-height:70svh;display:block;background:#000;image-rendering:auto}
+  .empty-state{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--dim);background:radial-gradient(circle at 50% 50%,rgba(16,255,232,.08),transparent 55%)}
+  .empty-state.hide{display:none}
+  .transport{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:center;justify-content:space-between}
+  .transport .group{display:flex;gap:10px;flex-wrap:wrap}
+  input[type="file"]{display:none}
+  .file-label{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+  .controls{padding:14px;max-height:calc(100svh - 110px);overflow:auto}
+  .controls::-webkit-scrollbar{width:10px}.controls::-webkit-scrollbar-track{background:#05050a}.controls::-webkit-scrollbar-thumb{background:linear-gradient(var(--teal),var(--purple));border-radius:99px}
+  .section{padding:13px;border:1px solid rgba(184,77,255,.25);border-radius:18px;margin-bottom:12px;background:rgba(255,255,255,.025)}
+  .section h2{margin:0 0 10px;font-size:.9rem;letter-spacing:.12em;text-transform:uppercase;color:#fff;text-shadow:0 0 12px rgba(184,77,255,.65)}
+  label{display:block;margin:12px 0 7px;font-size:.9rem;color:#dfd7ff;font-weight:720}
+  .hint{font-size:.78rem;color:var(--dim);line-height:1.38;margin-top:6px}
+  select,input[type="number"],input[type="text"]{width:100%;border:1px solid rgba(16,255,232,.42);border-radius:14px;background:#05050d;color:#fff;padding:12px 11px;outline:none;box-shadow:inset 0 0 12px rgba(16,255,232,.06)}
+  select:focus,input:focus{border-color:rgba(255,138,36,.7);box-shadow:0 0 0 3px rgba(255,138,36,.13),inset 0 0 12px rgba(16,255,232,.08)}
+  .slider-row{display:grid;grid-template-columns:1fr 52px;gap:10px;align-items:center}
+  input[type="range"]{width:100%;accent-color:var(--teal);filter:drop-shadow(0 0 6px rgba(16,255,232,.2))}
+  .readout{font-family:"Courier New",monospace;color:var(--teal);text-align:right;font-size:.86rem;text-shadow:0 0 8px rgba(16,255,232,.5)}
+  .inline-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:520px){.inline-grid{grid-template-columns:1fr}.transport{justify-content:stretch}.btn,.file-label{width:100%}.transport .group{width:100%}}
+  .progress-wrap{margin-top:10px;border:1px solid rgba(16,255,232,.27);border-radius:999px;height:12px;overflow:hidden;background:#060710;display:none}.progress-wrap.show{display:block}.progress-bar{height:100%;width:0%;background:linear-gradient(90deg,var(--teal),var(--purple),var(--orange));box-shadow:0 0 12px var(--teal)}
+  .pill{display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.16);border-radius:999px;padding:7px 10px;color:var(--dim);font-size:.78rem;background:rgba(0,0,0,.25)}
+  .switch{display:flex;align-items:center;gap:10px;margin-top:12px;color:#dfd7ff;font-size:.88rem}.switch input{width:18px;height:18px;accent-color:var(--teal)}
+  video{display:none}
+</style>
+</head>
+<body>
+  <section id="home" class="screen home active">
+    <div class="home-card">
+      <div class="title-wrap"><h1 class="app-title" data-text="VIDipulate">VIDipulate</h1></div>
+      <p class="tagline">Transform videos with real-time canvas effects, deep sliders, neon controls, and export presets built for GitHub Pages.</p>
+      <button id="enterBtn" class="btn big">enTer</button>
+      <p class="hint" style="margin-top:20px">Runs locally in your browser. Your video file stays on your device.</p>
+    </div>
+  </section>
+
+  <section id="loading" class="screen loading">
+    <canvas id="loaderCanvas"></canvas>
+    <div class="boot-text">booting up</div>
+  </section>
+
+  <main id="app" class="app screen">
+    <header class="topbar">
+      <div class="brand">VIDipulate</div>
+      <div id="codecStatus" class="status">Checking browser encoder support...</div>
+    </header>
+
+    <div class="main-grid">
+      <section class="card preview-card">
+        <div class="canvas-wrap">
+          <canvas id="previewCanvas"></canvas>
+          <div id="emptyState" class="empty-state">
+            <div>
+              <div style="font-size:2.2rem;margin-bottom:8px;text-shadow:0 0 16px var(--teal)">▣</div>
+              <strong>Upload a video to start manipulating it.</strong>
+              <div class="hint">Preview is rendered through a canvas so the effects stay smooth and controllable.</div>
+            </div>
+          </div>
+        </div>
+        <div class="transport">
+          <div class="group">
+            <label class="btn file-label" for="videoInput">Upload Video</label>
+            <input id="videoInput" type="file" accept="video/*" />
+            <button id="playBtn" class="btn" disabled>Play</button>
+            <button id="restartBtn" class="btn" disabled>Restart</button>
+          </div>
+          <span id="videoInfo" class="pill">No video loaded</span>
+        </div>
+        <div id="progressWrap" class="progress-wrap"><div id="progressBar" class="progress-bar"></div></div>
+      </section>
+
+      <aside class="card controls">
+        <div class="section">
+          <h2>Effect</h2>
+          <label for="effectSelect">Theme</label>
+          <select id="effectSelect">
+            <option value="minecraft">Minecraft Cubes</option>
+            <option value="arcade8">8-Bit Arcade</option>
+            <option value="pixel">Clean Pixelated</option>
+            <option value="neonDesert">Neon Desert</option>
+            <option value="vhs">VHS Grid Glitch</option>
+            <option value="comic">Comic Ink Poster</option>
+            <option value="mosaic">Mosaic Glass</option>
+            <option value="blueprint">Blueprint Hologram</option>
+            <option value="oilpixel">Oil Pixel Paint</option>
+            <option value="dream">Dream Bloom</option>
+          </select>
+          <div id="effectHint" class="hint"></div>
+        </div>
+
+        <div class="section">
+          <h2>Manipulation Sliders</h2>
+          <label>Effect Mix</label><div class="slider-row"><input class="slider" data-key="mix" type="range" min="0" max="100" value="82"><span class="readout" data-read="mix">82</span></div>
+          <label>Detail</label><div class="slider-row"><input class="slider" data-key="detail" type="range" min="0" max="100" value="72"><span class="readout" data-read="detail">72</span></div>
+          <label>Clarity</label><div class="slider-row"><input class="slider" data-key="clarity" type="range" min="0" max="100" value="58"><span class="readout" data-read="clarity">58</span></div>
+          <label>Pixel Depth</label><div class="slider-row"><input class="slider" data-key="pixelDepth" type="range" min="0" max="100" value="64"><span class="readout" data-read="pixelDepth">64</span></div>
+          <label>Color Strength</label><div class="slider-row"><input class="slider" data-key="saturation" type="range" min="0" max="140" value="88"><span class="readout" data-read="saturation">88</span></div>
+          <label>Edge Glow</label><div class="slider-row"><input class="slider" data-key="edge" type="range" min="0" max="100" value="38"><span class="readout" data-read="edge">38</span></div>
+          <label>Bloom / Light</label><div class="slider-row"><input class="slider" data-key="glow" type="range" min="0" max="100" value="24"><span class="readout" data-read="glow">24</span></div>
+          <label>Glitch Motion</label><div class="slider-row"><input class="slider" data-key="glitch" type="range" min="0" max="100" value="18"><span class="readout" data-read="glitch">18</span></div>
+        </div>
+
+        <div class="section">
+          <h2>Export</h2>
+          <label for="qualitySelect">Quality Size</label>
+          <select id="qualitySelect">
+            <option value="tiny">Tiny Clear — max 540p, smaller file</option>
+            <option value="balanced" selected>Balanced — max 720p</option>
+            <option value="hd">HD — max 1080p</option>
+            <option value="ultra">Ultra HQ — max 1440p / source-safe</option>
+          </select>
+          <div class="inline-grid">
+            <div><label for="fpsInput">Frame Rate</label><input id="fpsInput" type="number" min="12" max="60" value="30"></div>
+            <div><label for="bitrateInput">Bitrate Mbps</label><input id="bitrateInput" type="number" min="0.4" max="40" step="0.1" value="5.0"></div>
+          </div>
+          <label class="switch"><input id="audioToggle" type="checkbox" checked>Try to include original audio when the browser allows it</label>
+          <button id="exportBtn" class="btn" style="width:100%;margin-top:14px" disabled>Export Render</button>
+          <div id="exportNote" class="hint">MP4 is selected automatically when your browser supports it. Otherwise the app safely exports the closest supported video format instead of failing.</div>
+        </div>
+      </aside>
+    </div>
+
+    <video id="sourceVideo" playsinline webkit-playsinline crossorigin="anonymous"></video>
+    <canvas id="workCanvas" style="display:none"></canvas>
+    <canvas id="exportCanvas" style="display:none"></canvas>
+  </main>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const home = $('home'), loading = $('loading'), app = $('app');
+  const enterBtn = $('enterBtn');
+  const loaderCanvas = $('loaderCanvas');
+  const previewCanvas = $('previewCanvas');
+  const workCanvas = $('workCanvas');
+  const exportCanvas = $('exportCanvas');
+  const video = $('sourceVideo');
+  const emptyState = $('emptyState');
+  const videoInput = $('videoInput');
+  const playBtn = $('playBtn');
+  const restartBtn = $('restartBtn');
+  const exportBtn = $('exportBtn');
+  const effectSelect = $('effectSelect');
+  const effectHint = $('effectHint');
+  const qualitySelect = $('qualitySelect');
+  const fpsInput = $('fpsInput');
+  const bitrateInput = $('bitrateInput');
+  const audioToggle = $('audioToggle');
+  const codecStatus = $('codecStatus');
+  const videoInfo = $('videoInfo');
+  const progressWrap = $('progressWrap');
+  const progressBar = $('progressBar');
+
+  const pctx = previewCanvas.getContext('2d', { willReadFrequently: true });
+  const wctx = workCanvas.getContext('2d', { willReadFrequently: true });
+  const ectx = exportCanvas.getContext('2d', { willReadFrequently: true });
+
+  const settings = { mix:82, detail:72, clarity:58, pixelDepth:64, saturation:88, edge:38, glow:24, glitch:18 };
+  let renderId = null;
+  let currentUrl = null;
+  let isExporting = false;
+  let lastFrameTime = 0;
+  let previewW = 960, previewH = 540;
+
+  const effects = {
+    minecraft:'Chunky cubed blocks, palette depth, bevel shading, and subtle grid lines while keeping the original color family.',
+    arcade8:'Classic 8-bit pixel blocks with scanlines, limited colors, and bright arcade clarity.',
+    pixel:'A clean pixelated effect for crisp shape preservation without heavy styling.',
+    neonDesert:'Phoenix-night teal and orange edge glow over the original footage color structure.',
+    vhs:'Analog horizontal drift, chromatic channel split, scanlines, and controlled glitch movement.',
+    comic:'Posterized colors with ink-like edges and graphic print contrast.',
+    mosaic:'Glass-tile blocks with alternating light facets and preserved motion detail.',
+    blueprint:'Teal hologram/blueprint mapping with grid lines and bright edge traces.',
+    oilpixel:'Soft painterly color smears rebuilt into pixel-like patches.',
+    dream:'Smooth luminous bloom, color lift, and detail-friendly fantasy glow.'
+  };
+
+  const qualityPresets = {
+    tiny:{max:540, bitrate:0.95, label:'Tiny Clear'},
+    balanced:{max:720, bitrate:3.2, label:'Balanced'},
+    hd:{max:1080, bitrate:7.0, label:'HD'},
+    ultra:{max:1440, bitrate:14.0, label:'Ultra HQ'}
+  };
+
+  function clamp(v, min=0, max=255){ return v < min ? min : (v > max ? max : v); }
+  function lerp(a,b,t){ return a + (b-a)*t; }
+  function lum(r,g,b){ return 0.299*r + 0.587*g + 0.114*b; }
+  function quant(v, levels){ const step = 255 / Math.max(2, levels - 1); return Math.round(v / step) * step; }
+  function satColor(r,g,b,s){ const l = lum(r,g,b); return [l + (r-l)*s, l + (g-l)*s, l + (b-l)*s]; }
+  function contrast(v, c){ return (v - 128) * c + 128; }
+  function idx(x,y,w){ return (y*w+x)*4; }
+  function pseudo(x,y,t){ return (Math.sin(x*12.9898 + y*78.233 + t*37.719) * 43758.5453) % 1; }
+  function getLevels(){ return 4 + Math.round((settings.pixelDepth / 100) * 44); }
+  function blockFrom(base, min=2){ return Math.max(min, Math.round(base - (settings.detail/100)*(base-min))); }
+  function currentSaturation(){ return 0.55 + settings.saturation/100; }
+  function currentContrast(){ return 1 + settings.clarity/180; }
+  function applyFinish(r,g,b, edge=0){
+    let [sr,sg,sb] = satColor(r,g,b,currentSaturation());
+    sr = contrast(sr, currentContrast()); sg = contrast(sg, currentContrast()); sb = contrast(sb, currentContrast());
+    const glow = edge * (settings.edge/100) * 125;
+    return [clamp(sr+glow), clamp(sg+glow*.95), clamp(sb+glow*1.08)];
+  }
+  function edgeAmount(data, x, y, w, h){
+    if(x <= 0 || y <= 0 || x >= w-1 || y >= h-1) return 0;
+    const i = idx(x,y,w), ir = idx(x+1,y,w), id = idx(x,y+1,w);
+    const l = lum(data[i],data[i+1],data[i+2]);
+    const lr = lum(data[ir],data[ir+1],data[ir+2]);
+    const ld = lum(data[id],data[id+1],data[id+2]);
+    return Math.min(1, (Math.abs(l-lr)+Math.abs(l-ld))/115);
+  }
+
+  function fillBlock(src, out, w, h, x, y, b, color, bevel=false, grid=false){
+    for(let yy=y; yy<Math.min(y+b,h); yy++){
+      for(let xx=x; xx<Math.min(x+b,w); xx++){
+        const oi = idx(xx,yy,w);
+        let shade = 1;
+        if(bevel){
+          const rx = (xx-x)/Math.max(1,b-1), ry = (yy-y)/Math.max(1,b-1);
+          shade += (1-rx)*0.045 + (1-ry)*0.045 - (rx+ry)*0.035;
+        }
+        if(grid && (xx===x || yy===y)){ shade *= .72; }
+        out[oi] = clamp(color[0]*shade);
+        out[oi+1] = clamp(color[1]*shade);
+        out[oi+2] = clamp(color[2]*shade);
+        out[oi+3] = 255;
+      }
+    }
+  }
+
+  function pixelBlockEffect(src, w, h, mode, time){
+    const out = new Uint8ClampedArray(src.data.length);
+    let b = 8, levels = getLevels(), bevel = false, grid = false;
+    if(mode==='minecraft'){ b=blockFrom(26,4); levels=Math.max(6, Math.round(getLevels()*.58)); bevel=true; grid=true; }
+    if(mode==='arcade8'){ b=blockFrom(18,3); levels=Math.max(5, Math.round(getLevels()*.42)); grid=true; }
+    if(mode==='pixel'){ b=blockFrom(16,2); levels=Math.max(10, Math.round(getLevels()*.9)); }
+    if(mode==='mosaic'){ b=blockFrom(24,5); levels=Math.max(8, Math.round(getLevels()*.65)); bevel=true; }
+    for(let y=0; y<h; y+=b){
+      for(let x=0; x<w; x+=b){
+        let sx = Math.min(w-1, x + Math.floor(b*.5));
+        let sy = Math.min(h-1, y + Math.floor(b*.5));
+        if(mode==='mosaic'){
+          sx = clamp(Math.round(sx + Math.sin((x+y)*.037 + time*2.2)*b*.22),0,w-1);
+          sy = clamp(Math.round(sy + Math.cos((x-y)*.041 + time*1.5)*b*.16),0,h-1);
+        }
+        const si = idx(sx,sy,w);
+        let r = quant(src.data[si], levels), g = quant(src.data[si+1], levels), bl = quant(src.data[si+2], levels);
+        if(mode==='minecraft'){
+          const l = lum(r,g,bl);
+          if(g > r && g > bl) g = clamp(g*1.06);
+          if(l < 80){ r*=.82; g*=.9; bl*=.84; }
+        }
+        if(mode==='arcade8'){
+          const l = lum(r,g,bl); if(l > 210){ r=clamp(r+24); g=clamp(g+24); bl=clamp(bl+24); }
+        }
+        if(mode==='mosaic'){
+          const shift = ((Math.floor(x/b)+Math.floor(y/b))%2) ? 1.1 : .88;
+          r=clamp(r*shift); g=clamp(g*shift); bl=clamp(bl*shift);
+        }
+        const finished = applyFinish(r,g,bl,0);
+        fillBlock(src.data,out,w,h,x,y,b,finished,bevel,grid);
+      }
+    }
+    if(mode==='arcade8'){
+      for(let y=0; y<h; y+=4){
+        for(let x=0; x<w; x++){ const i=idx(x,y,w); out[i]*=.78; out[i+1]*=.78; out[i+2]*=.78; }
+      }
+    }
+    return out;
+  }
+
+  function neonDesertEffect(src,w,h,time){
+    const out = new Uint8ClampedArray(src.data.length), levels = Math.max(8, Math.round(getLevels()*.72));
+    for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+      const i=idx(x,y,w), r=src.data[i], g=src.data[i+1], b=src.data[i+2];
+      const l=lum(r,g,b)/255, e=edgeAmount(src.data,x,y,w,h);
+      const pr=quant(r,levels), pg=quant(g,levels), pb=quant(b,levels);
+      const teal=[6,255,225], orange=[255,126,32];
+      const map=[lerp(teal[0],orange[0],l),lerp(teal[1],orange[1],l),lerp(teal[2],orange[2],l)];
+      let nr=lerp(pr,map[0],.26), ng=lerp(pg,map[1],.26), nb=lerp(pb,map[2],.26);
+      nr += e*settings.edge*1.9; ng += e*settings.edge*2.2; nb += e*settings.edge*1.4;
+      const f=applyFinish(nr,ng,nb,e);
+      out[i]=f[0];out[i+1]=f[1];out[i+2]=f[2];out[i+3]=255;
+    }
+    return out;
+  }
+
+  function vhsEffect(src,w,h,time){
+    const out = new Uint8ClampedArray(src.data.length);
+    const maxShift = Math.round(2 + settings.glitch/9);
+    const levels = Math.max(12, Math.round(getLevels()*.72));
+    for(let y=0;y<h;y++){
+      const wave = Math.sin(y*.035 + time*5.2) * maxShift;
+      const burst = (Math.sin(time*9 + y*.009) > .985) ? maxShift*2.8 : 0;
+      const off = Math.round(wave + burst);
+      for(let x=0;x<w;x++){
+        const xr=clamp(x+off+2,0,w-1), xg=clamp(x+off,0,w-1), xb=clamp(x+off-2,0,w-1);
+        const ri=idx(xr,y,w), gi=idx(xg,y,w), bi=idx(xb,y,w), oi=idx(x,y,w);
+        let r=quant(src.data[ri],levels), g=quant(src.data[gi+1],levels), b=quant(src.data[bi+2],levels);
+        const scan = (y%3===0) ? .76 : 1;
+        const noise = (pseudo(x,y,time)-.5) * settings.glitch*.8;
+        const f=applyFinish((r+noise)*scan,(g+noise)*scan,(b+noise)*scan,0);
+        out[oi]=f[0];out[oi+1]=f[1];out[oi+2]=f[2];out[oi+3]=255;
+      }
+    }
+    return out;
+  }
+
+  function comicEffect(src,w,h,time){
+    const out = new Uint8ClampedArray(src.data.length), levels = Math.max(5, Math.round(getLevels()*.36));
+    for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+      const i=idx(x,y,w), e=edgeAmount(src.data,x,y,w,h);
+      let r=quant(src.data[i],levels), g=quant(src.data[i+1],levels), b=quant(src.data[i+2],levels);
+      const ink = Math.min(1, e*(.7+settings.edge/46));
+      r=lerp(r,0,ink); g=lerp(g,0,ink); b=lerp(b,0,ink);
+      const f=applyFinish(r,g,b,e*.45);
+      out[i]=f[0];out[i+1]=f[1];out[i+2]=f[2];out[i+3]=255;
+    }
+    return out;
+  }
+
+  function blueprintEffect(src,w,h,time){
+    const out = new Uint8ClampedArray(src.data.length);
+    for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+      const i=idx(x,y,w), l=lum(src.data[i],src.data[i+1],src.data[i+2])/255, e=edgeAmount(src.data,x,y,w,h);
+      const grid = (x%32===0 || y%32===0) ? .18 : 0;
+      let r=lerp(0,80,l)+e*220+grid*80, g=lerp(45,255,l)+e*190+grid*140, b=lerp(65,230,l)+e*160+grid*140;
+      const f=applyFinish(r,g,b,e);
+      out[i]=f[0];out[i+1]=f[1];out[i+2]=f[2];out[i+3]=255;
+    }
+    return out;
+  }
+
+  function oilPixelEffect(src,w,h,time){
+    const out = new Uint8ClampedArray(src.data.length), radius = blockFrom(10,2), levels = Math.max(10, Math.round(getLevels()*.56));
+    for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+      const angle = Math.sin((x+y)*.012 + time*.65) * Math.PI;
+      const sx=clamp(Math.round(x + Math.cos(angle)*radius),0,w-1), sy=clamp(Math.round(y + Math.sin(angle)*radius),0,h-1);
+      const i=idx(x,y,w), si=idx(sx,sy,w);
+      let r=quant((src.data[i]*.45 + src.data[si]*.55),levels), g=quant((src.data[i+1]*.45 + src.data[si+1]*.55),levels), b=quant((src.data[i+2]*.45 + src.data[si+2]*.55),levels);
+      const f=applyFinish(r,g,b,edgeAmount(src.data,x,y,w,h)*.25);
+      out[i]=f[0];out[i+1]=f[1];out[i+2]=f[2];out[i+3]=255;
+    }
+    return out;
+  }
+
+  function dreamEffect(src,w,h,time){
+    const out = new Uint8ClampedArray(src.data.length), levels = Math.max(16, Math.round(getLevels()*.9));
+    for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+      const i=idx(x,y,w), r=src.data[i], g=src.data[i+1], b=src.data[i+2];
+      const l=lum(r,g,b)/255;
+      let nr=quant(r,levels), ng=quant(g,levels), nb=quant(b,levels);
+      const bloom=Math.pow(l,2.25)*(settings.glow/100)*90;
+      nr=nr+bloom+18*Math.sin(time+x*.01); ng=ng+bloom*.85+10; nb=nb+bloom*1.15+18;
+      const f=applyFinish(nr,ng,nb,edgeAmount(src.data,x,y,w,h)*.15);
+      out[i]=f[0];out[i+1]=f[1];out[i+2]=f[2];out[i+3]=255;
+    }
+    return out;
+  }
+
+  function blendToOriginal(effectData, srcData){
+    const mix = settings.mix/100;
+    for(let i=0;i<effectData.length;i+=4){
+      effectData[i] = clamp(lerp(srcData[i], effectData[i], mix));
+      effectData[i+1] = clamp(lerp(srcData[i+1], effectData[i+1], mix));
+      effectData[i+2] = clamp(lerp(srcData[i+2], effectData[i+2], mix));
+      effectData[i+3] = 255;
+    }
+  }
+
+  function renderEffectTo(source, targetCtx, w, h, time){
+    workCanvas.width = w; workCanvas.height = h;
+    wctx.imageSmoothingEnabled = true;
+    wctx.drawImage(source,0,0,w,h);
+    const src = wctx.getImageData(0,0,w,h);
+    let out;
+    const mode = effectSelect.value;
+    if(mode==='minecraft' || mode==='arcade8' || mode==='pixel' || mode==='mosaic') out = pixelBlockEffect(src,w,h,mode,time);
+    else if(mode==='neonDesert') out = neonDesertEffect(src,w,h,time);
+    else if(mode==='vhs') out = vhsEffect(src,w,h,time);
+    else if(mode==='comic') out = comicEffect(src,w,h,time);
+    else if(mode==='blueprint') out = blueprintEffect(src,w,h,time);
+    else if(mode==='oilpixel') out = oilPixelEffect(src,w,h,time);
+    else out = dreamEffect(src,w,h,time);
+    blendToOriginal(out, src.data);
+    targetCtx.putImageData(new ImageData(out,w,h),0,0);
+    drawOverlay(targetCtx,w,h,mode,time);
+  }
+
+  function drawOverlay(ctx,w,h,mode,time){
+    ctx.save();
+    if(settings.glow>0){
+      ctx.globalCompositeOperation='screen';
+      ctx.globalAlpha=Math.min(.32, settings.glow/260);
+      ctx.filter=`blur(${Math.max(2, settings.glow/14)}px) saturate(1.2)`;
+      ctx.drawImage(ctx.canvas,0,0,w,h);
+      ctx.filter='none';
+    }
+    if(mode==='minecraft'){
+      const b=blockFrom(26,4); ctx.globalAlpha=.18; ctx.strokeStyle='rgba(0,0,0,.75)'; ctx.lineWidth=1;
+      for(let x=0;x<w;x+=b){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();}
+      for(let y=0;y<h;y+=b){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
+    }
+    if(mode==='vhs' || mode==='arcade8'){
+      ctx.globalAlpha=mode==='vhs'? .17:.1; ctx.fillStyle='rgba(0,0,0,.85)';
+      for(let y=0;y<h;y+=4) ctx.fillRect(0,y,w,1);
+      if(mode==='vhs'){
+        ctx.globalAlpha=.18 + (settings.glitch/600); ctx.fillStyle='rgba(255,255,255,.25)';
+        const gy=(Math.sin(time*2.6)*.5+.5)*h; ctx.fillRect(0,gy,w,2+settings.glitch/13);
+      }
+    }
+    if(mode==='blueprint'){
+      ctx.globalAlpha=.24; ctx.strokeStyle='rgba(255,255,255,.5)'; ctx.lineWidth=1;
+      for(let x=0;x<w;x+=64){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();}
+      for(let y=0;y<h;y+=64){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
+    }
+    ctx.restore();
+  }
+
+  function renderLoop(now=0){
+    if(!isExporting && video.readyState >= 2){
+      const capFps = 34;
+      if(now - lastFrameTime > 1000/capFps){
+        renderEffectTo(video,pctx,previewCanvas.width,previewCanvas.height,now/1000);
+        lastFrameTime = now;
+      }
+    }
+    renderId = requestAnimationFrame(renderLoop);
+  }
+
+  function fitPreview(){
+    const vw = video.videoWidth || 1280, vh = video.videoHeight || 720;
+    const ratio = vw/vh;
+    const maxW = Math.min(960, Math.max(360, window.innerWidth - 40));
+    previewW = Math.round(maxW);
+    previewH = Math.round(previewW / ratio);
+    if(previewH > 720){ previewH = 720; previewW = Math.round(previewH * ratio); }
+    previewCanvas.width = previewW; previewCanvas.height = previewH;
+  }
+
+  function updateEffectHint(){ effectHint.textContent = effects[effectSelect.value] || ''; }
+  function updateReadouts(){ document.querySelectorAll('.slider').forEach(s=>{ settings[s.dataset.key] = Number(s.value); const r=document.querySelector(`[data-read="${s.dataset.key}"]`); if(r) r.textContent=s.value; }); }
+  function updateCodecStatus(){
+    const mime = pickMime();
+    const mp4 = mime.includes('mp4');
+    codecStatus.innerHTML = mp4 ? `Encoder ready: <span style="color:var(--ok)">MP4 supported</span> in this browser. Export uses your selected FPS and bitrate.` : `Encoder ready: <span style="color:var(--orange)">MP4 not exposed here</span>. Export will use ${mime || 'the browser default'} so the render still completes.`;
+  }
+  function pickMime(){
+    if(!window.MediaRecorder || !MediaRecorder.isTypeSupported) return '';
+    const candidates = [
+      'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+      'video/mp4;codecs=h264,aac',
+      'video/mp4',
+      'video/webm;codecs=vp9,opus',
+      'video/webm;codecs=vp8,opus',
+      'video/webm'
+    ];
+    return candidates.find(t => MediaRecorder.isTypeSupported(t)) || '';
+  }
+
+  function setupVideoFile(file){
+    if(!file) return;
+    if(currentUrl) URL.revokeObjectURL(currentUrl);
+    currentUrl = URL.createObjectURL(file);
+    video.src = currentUrl;
+    video.loop = true; video.muted = false; video.playsInline = true;
+    video.onloadedmetadata = () => {
+      fitPreview();
+      emptyState.classList.add('hide');
+      playBtn.disabled = false; restartBtn.disabled = false; exportBtn.disabled = false;
+      const dur = Number.isFinite(video.duration) ? `${video.duration.toFixed(1)}s` : 'unknown duration';
+      videoInfo.textContent = `${file.name} • ${video.videoWidth}×${video.videoHeight} • ${dur}`;
+      bitrateInput.value = qualityPresets[qualitySelect.value].bitrate;
+      video.currentTime = 0;
+      video.play().then(()=>{ playBtn.textContent='Pause'; }).catch(()=>{ playBtn.textContent='Play'; });
+    };
+  }
+
+  function computeExportSize(){
+    const q = qualityPresets[qualitySelect.value];
+    const vw = video.videoWidth || 1280, vh = video.videoHeight || 720;
+    const longSide = Math.max(vw,vh);
+    const scale = Math.min(1, q.max / longSide);
+    let ew = Math.max(2, Math.round(vw * scale / 2) * 2);
+    let eh = Math.max(2, Math.round(vh * scale / 2) * 2);
+    return {w:ew,h:eh,label:q.label};
+  }
+
+  async function exportRender(){
+    if(!video.src || !window.MediaRecorder){ alert('This browser does not expose MediaRecorder, so this single-file app cannot export video here.'); return; }
+    const fps = Math.max(12, Math.min(60, Number(fpsInput.value) || 30));
+    const bitrate = Math.max(.4, Math.min(40, Number(bitrateInput.value) || 5)) * 1000000;
+    const {w,h,label} = computeExportSize();
+    exportCanvas.width = w; exportCanvas.height = h;
+    const mimeType = pickMime();
+    const ext = mimeType.includes('mp4') ? 'mp4' : 'webm';
+    const canvasStream = exportCanvas.captureStream(fps);
+
+    let originalLoop = video.loop, originalMuted = video.muted, originalVolume = video.volume;
+    try{
+      if(audioToggle.checked && video.captureStream){
+        const sourceStream = video.captureStream();
+        sourceStream.getAudioTracks().forEach(track => canvasStream.addTrack(track));
+      }
+    }catch(err){ console.warn('Audio track capture unavailable:', err); }
+
+    let recorder;
+    try{
+      recorder = new MediaRecorder(canvasStream, mimeType ? { mimeType, videoBitsPerSecond: bitrate } : { videoBitsPerSecond: bitrate });
+    }catch(err){
+      alert('Your browser could not start the selected recorder. Try a lower bitrate or another browser.');
+      return;
+    }
+    const chunks = [];
+    recorder.ondataavailable = e => { if(e.data && e.data.size) chunks.push(e.data); };
+    const done = new Promise(resolve => recorder.onstop = resolve);
+
+    isExporting = true; progressWrap.classList.add('show'); progressBar.style.width='0%';
+    exportBtn.disabled = true; playBtn.disabled = true; restartBtn.disabled = true;
+    video.loop = false; video.muted = audioToggle.checked ? false : true; video.volume = audioToggle.checked ? 0 : originalVolume;
+    video.currentTime = 0;
+    await new Promise(resolve => video.onseeked = resolve);
+
+    const start = performance.now();
+    recorder.start(250);
+    await video.play();
+
+    let exportRAF;
+    const draw = (t) => {
+      renderEffectTo(video, ectx, w, h, t/1000);
+      const pct = video.duration ? Math.min(100, (video.currentTime / video.duration) * 100) : Math.min(100, ((performance.now()-start)/1000) * 8);
+      progressBar.style.width = pct.toFixed(1)+'%';
+      if(video.ended || (video.duration && video.currentTime >= video.duration-.035)){
+        try{ recorder.stop(); }catch(e){}
+        return;
+      }
+      exportRAF = requestAnimationFrame(draw);
+    };
+    draw(performance.now());
+    await done;
+    if(exportRAF) cancelAnimationFrame(exportRAF);
+    canvasStream.getTracks().forEach(t=>t.stop());
+    video.pause(); video.loop = originalLoop; video.muted = originalMuted; video.volume = originalVolume; video.currentTime = 0;
+    isExporting = false; exportBtn.disabled = false; playBtn.disabled = false; restartBtn.disabled = false; playBtn.textContent = 'Play';
+    progressBar.style.width='100%';
+
+    const blob = new Blob(chunks, { type: recorder.mimeType || mimeType || 'video/webm' });
+    const a = document.createElement('a');
+    const stamp = new Date().toISOString().replace(/[:.]/g,'-').slice(0,19);
+    a.href = URL.createObjectURL(blob);
+    a.download = `VIDipulate_${label}_${effectSelect.value}_${stamp}.${ext}`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=> URL.revokeObjectURL(a.href), 10000);
+    setTimeout(()=> progressWrap.classList.remove('show'), 1800);
+    updateCodecStatus();
+  }
+
+  function resizeLoader(){ loaderCanvas.width = innerWidth * devicePixelRatio; loaderCanvas.height = innerHeight * devicePixelRatio; }
+  function buildDesertBlocks(){
+    const W = loaderCanvas.width, H = loaderCanvas.height, dpr = devicePixelRatio;
+    const block = Math.max(5*dpr, Math.round(Math.min(W,H)/96));
+    const blocks = [];
+    const tones = ['#033f45','#04656b','#088b91','#10c8c9','#7ffff2'];
+    const add = (x,y,tone,delay=0) => blocks.push({x,y,tx:x,ty:y,vx:0,vy:0,tone,delay,settled:false,rot:0});
+    const gridW = Math.floor(W/block), gridH = Math.floor(H/block);
+    function addRect(gx,gy,gw,gh,tone){ for(let y=gy;y<gy+gh;y++) for(let x=gx;x<gx+gw;x++) add(x*block,y*block,tone,(x+y)*5); }
+    function addLine(gx1,gy1,gx2,gy2,thick,tone){
+      const steps = Math.max(Math.abs(gx2-gx1), Math.abs(gy2-gy1));
+      for(let i=0;i<=steps;i++){
+        const x = Math.round(lerp(gx1,gx2,i/steps)), y = Math.round(lerp(gy1,gy2,i/steps));
+        addRect(x,y,thick,thick,tone);
+      }
+    }
+    const ground = Math.floor(gridH*.72);
+    for(let y=ground;y<gridH;y++) for(let x=0;x<gridW;x++){ if((x+y)%2!==0 || y>ground+2) add(x*block,y*block,tones[(x+y)%3],(x*3+y*2)); }
+    addLine(0,ground,Math.floor(gridW*.18),Math.floor(gridH*.56),2,tones[1]);
+    addLine(Math.floor(gridW*.13),ground,Math.floor(gridW*.33),Math.floor(gridH*.46),2,tones[2]);
+    addLine(Math.floor(gridW*.28),ground,Math.floor(gridW*.52),Math.floor(gridH*.59),2,tones[1]);
+    addLine(Math.floor(gridW*.46),ground,Math.floor(gridW*.68),Math.floor(gridH*.43),2,tones[3]);
+    addLine(Math.floor(gridW*.62),ground,Math.floor(gridW*.88),Math.floor(gridH*.55),2,tones[2]);
+    addLine(Math.floor(gridW*.82),ground,gridW-1,Math.floor(gridH*.49),2,tones[1]);
+    const saguaro = (gx,gy,h,arms=true) => { addRect(gx,gy-h,2,h,tones[4]); if(arms){ addRect(gx-5,gy-h+6,2,8,tones[3]); addRect(gx-4,gy-h+6,5,2,tones[3]); addRect(gx+5,gy-h+9,2,7,tones[2]); addRect(gx+1,gy-h+9,6,2,tones[2]); } };
+    saguaro(Math.floor(gridW*.21),ground,23,true); saguaro(Math.floor(gridW*.74),ground,28,true); saguaro(Math.floor(gridW*.52),ground,15,false);
+    for(let r=0;r<9;r++) for(let a=0;a<36;a++){
+      const cx=Math.floor(gridW*.82), cy=Math.floor(gridH*.24);
+      const x=Math.round(cx+Math.cos(a/36*Math.PI*2)*r), y=Math.round(cy+Math.sin(a/36*Math.PI*2)*r*.72);
+      if(r>2 && (a+r)%3===0) add(x*block,y*block,tones[Math.min(4,2+Math.floor(r/3))],a*8+r*15);
+    }
+    blocks.forEach(b=>{ b.x = b.tx + (Math.random()-.5)*W*.9; b.y = -H*.22 - Math.random()*H*.5; });
+    return {blocks,block,tones};
+  }
+
+  function startLoading(){
+    home.classList.remove('active'); loading.classList.add('active'); resizeLoader();
+    const ctx = loaderCanvas.getContext('2d');
+    let scene = buildDesertBlocks();
+    const duration = 5000, crumbleAt = 3500, start = performance.now();
+    let lastLow = 0;
+    function anim(now){
+      const elapsed = now-start, W=loaderCanvas.width,H=loaderCanvas.height;
+      ctx.fillStyle='#06201f'; ctx.fillRect(0,0,W,H);
+      ctx.save(); ctx.globalAlpha=.2; ctx.strokeStyle='rgba(127,255,242,.25)'; ctx.lineWidth=devicePixelRatio;
+      for(let y=0;y<H;y+=scene.block*4){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+      for(let x=0;x<W;x+=scene.block*4){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+      ctx.restore();
+      const lowFrame = now - lastLow > 82;
+      if(lowFrame) lastLow = now;
+      scene.blocks.forEach((b,i)=>{
+        if(elapsed < crumbleAt){
+          const p = Math.min(1, Math.max(0, (elapsed-b.delay)/1500));
+          const ease = 1 - Math.pow(1-p,3);
+          b.x = lerp(b.x,b.tx,ease*.18); b.y = lerp(b.y,b.ty,ease*.18);
+        }else if(lowFrame){
+          const p = (elapsed-crumbleAt)/(duration-crumbleAt);
+          b.vy += scene.block*(.025 + p*.08); b.vx += Math.sin(i*3.1+elapsed*.002)*.08*scene.block;
+          b.y += b.vy; b.x += b.vx; b.rot += b.vx*.004;
+          const floor = H - scene.block*(1+(i%13)*.13);
+          if(b.y > floor){ b.y=floor; b.vy*=-.18; b.vx*=.72; }
+        }
+        ctx.save(); ctx.translate(b.x+scene.block/2,b.y+scene.block/2); ctx.rotate(b.rot);
+        ctx.fillStyle=b.tone; ctx.shadowColor=b.tone; ctx.shadowBlur=10*devicePixelRatio;
+        ctx.fillRect(-scene.block/2,-scene.block/2,scene.block*.92,scene.block*.92);
+        ctx.restore();
+      });
+      if(elapsed < duration) requestAnimationFrame(anim);
+      else { loading.classList.remove('active'); app.classList.add('active'); updateCodecStatus(); if(!renderId) renderLoop(); }
+    }
+    requestAnimationFrame(anim);
+  }
+
+  enterBtn.addEventListener('click', startLoading);
+  window.addEventListener('resize', () => { if(loading.classList.contains('active')) resizeLoader(); if(video.readyState>=1) fitPreview(); });
+  videoInput.addEventListener('change', e => setupVideoFile(e.target.files[0]));
+  playBtn.addEventListener('click', async () => { if(video.paused){ await video.play(); playBtn.textContent='Pause'; } else { video.pause(); playBtn.textContent='Play'; } });
+  restartBtn.addEventListener('click', async () => { video.currentTime=0; await video.play(); playBtn.textContent='Pause'; });
+  exportBtn.addEventListener('click', exportRender);
+  effectSelect.addEventListener('change', updateEffectHint);
+  qualitySelect.addEventListener('change', () => { bitrateInput.value = qualityPresets[qualitySelect.value].bitrate; });
+  document.querySelectorAll('.slider').forEach(s => s.addEventListener('input', updateReadouts));
+  updateReadouts(); updateEffectHint(); updateCodecStatus();
+})();
+</script>
+</body>
+</html>
